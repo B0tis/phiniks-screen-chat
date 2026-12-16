@@ -1,0 +1,179 @@
+:root {
+  --bg: #0e0e10;
+  --panel: #18181b;
+  --panel-2: #1f1f23;
+  --line: #2f2f35;
+  --text: #efeff1;
+  --muted: #adadb8;
+  --accent: #9147ff;
+  --accent-2: #772ce8;
+  --danger: #e91916;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---------- navigation ---------- */
+#nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 12px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+.brand small { display: block; color: var(--muted); font-size: 12px; }
+.logo {
+  width: 34px; height: 34px; flex: none;
+  border-radius: 10px 10px 10px 2px;
+  background: linear-gradient(135deg, #bf94ff, var(--accent-2));
+  box-shadow: 0 4px 14px rgba(145, 71, 255, 0.35);
+}
+#nav a {
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+}
+#nav a:hover { background: var(--panel-2); color: var(--text); }
+#nav a.active { background: rgba(145, 71, 255, 0.18); color: #fff; }
+.nav-footer { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #666; flex: none; }
+.dot.connected { background: #00c853; box-shadow: 0 0 6px #00c853; }
+.dot.connecting, .dot.reconnecting { background: #f5c518; }
+.dot.error { background: var(--danger); }
+
+/* ---------- content ---------- */
+#content { overflow-y: auto; padding: 8px 32px 80px; scroll-behavior: smooth; }
+section { max-width: 860px; padding-top: 24px; }
+h2 { margin: 0 0 12px; font-size: 22px; }
+h3 { margin: 0 0 10px; font-size: 15px; }
+.muted, small { color: var(--muted); }
+small { display: block; font-size: 12px; margin-top: 4px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.card > .muted:first-of-type { margin-top: -4px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-weight: 600; }
+.field > span { display: flex; align-items: center; gap: 6px; }
+.field output { color: #bf94ff; font-weight: 700; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; }
+
+.grid2, .grid3, .grid4 { display: grid; gap: 4px 18px; }
+.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }
+.check { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; }
+.checks-inline { flex-direction: row; gap: 16px; align-items: flex-end; }
+
+input[type='text'], input[type='number'], select, textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(145, 71, 255, 0.3); }
+textarea { resize: vertical; font-family: Consolas, monospace; font-size: 13px; }
+input[type='color'] {
+  width: 100%; height: 36px; padding: 2px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+}
+input[type='range'] { width: 100%; accent-color: var(--accent); }
+input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+input.hotkey { cursor: pointer; font-family: Consolas, monospace; }
+input.hotkey.recording { border-color: var(--accent); background: rgba(145, 71, 255, 0.12); }
+
+button {
+  padding: 8px 14px;
+  font: 600 13px 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  background: #2f2f35;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:hover { background: #3d3d45; }
+button.primary { background: var(--accent-2); color: #fff; }
+button.primary:hover { background: var(--accent); }
+button.ghost { background: transparent; border-color: var(--line); }
+button.ghost:hover { background: var(--panel-2); }
+button.wide { width: 100%; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.error { color: #ff6b6b; font-weight: 600; }
+.card.danger { border-color: rgba(233, 25, 22, 0.35); }
+
+/* ---------- position picker ---------- */
+.position-picker { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+.anchor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  aspect-ratio: 16 / 9;
+  padding: 8px;
+  background: repeating-linear-gradient(45deg, #141417 0 10px, #17171b 10px 20px);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+.anchor-grid button {
+  display: grid;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed #3a3a42;
+}
+.anchor-grid button:hover { background: rgba(145, 71, 255, 0.15); }
+.anchor-grid button.active { background: rgba(145, 71, 255, 0.3); border: 1px solid var(--accent); }
+.anchor-grid button i {
+  width: 38%; height: 40%;
+  border-radius: 4px 4px 4px 1px;
+  background: #bf94ff;
+}
+.anchor-grid button[data-v='top'] { align-items: start; }
+.anchor-grid button[data-v='middle'] { align-items: center; }
+.anchor-grid button[data-v='bottom'] { align-items: end; }
+.anchor-grid button[data-h='left'] { justify-items: start; }
+.anchor-grid button[data-h='center'] { justify-items: center; }
+.anchor-grid button[data-h='right'] { justify-items: end; }
+
+/* ---------- role cards ---------- */
+.role-card header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.role-card header h3 { margin: 0; flex: 1; }
+.role-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff;
+  min-width: 20px;
+  min-height: 20px;
+}
+.role-card.disabled .role-body { opacity: 0.4; pointer-events: none; }
+.switch { padding: 0; font-weight: 600; }

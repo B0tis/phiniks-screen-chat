@@ -1,0 +1,167 @@
+// Default settings and helpers shared by the main process, overlay and settings window.
+
+export const ROLE_ORDER = ['broadcaster', 'moderator', 'vip', 'subscriber', 'firstMessage'];
+
+export const ROLE_LABELS = {
+  broadcaster: 'Streamer',
+  moderator: 'Moderator',
+  vip: 'VIP',
+  subscriber: 'Abonnent',
+  firstMessage: 'Erste Nachricht',
+};
+
+export const ANCHORS = [
+  'top-left', 'top-center', 'top-right',
+  'middle-left', 'middle-center', 'middle-right',
+  'bottom-left', 'bottom-center', 'bottom-right',
+];
+
+function role(overrides) {
+  return {
+    enabled: true,
+    showLabel: true,
+    label: '',
+    backgroundColor: '#18181b',
+    backgroundOpacity: 0.85,
+    borderColor: '#ffffff',
+    borderWidth: 2,
+    textColor: '#ffffff',
+    nameColor: '',
+    glow: false,
+    durationMultiplier: 1,
+    ...overrides,
+  };
+}
+
+export const DEFAULT_SETTINGS = {
+  channel: '',
+  layout: {
+    mode: 'bubble', // 'bubble' | 'list'
+    anchor: 'bottom-left',
+    stackDirection: 'auto', // 'auto' | 'newest-bottom' | 'newest-top'
+    paddingX: 16,
+    paddingY: 16,
+    maxWidth: 420,
+    maxMessages: 8,
+    gap: 8,
+  },
+  timing: {
+    autoHide: true,
+    displaySeconds: 5,
+    animation: 'slide', // 'slide' | 'fade' | 'pop' | 'none'
+  },
+  appearance: {
+    fontFamily: 'Segoe UI',
+    fontSize: 16,
+    fontWeight: 500,
+    textColor: '#ffffff',
+    backgroundColor: '#18181b',
+    backgroundOpacity: 0.8,
+    borderColor: '#ffffff',
+    borderOpacity: 0.12,
+    borderWidth: 1,
+    borderRadius: 14,
+    textShadow: 'soft', // 'none' | 'soft' | 'outline'
+    nameColorMode: 'twitch', // 'twitch' | 'custom'
+    customNameColor: '#bf94ff',
+    readableNames: true,
+    showBadges: true,
+    showTail: true,
+    emoteSize: 28,
+    bigEmoteOnly: true,
+    nameOnSeparateLine: true,
+  },
+  roles: {
+    broadcaster: role({ label: 'STREAMER', backgroundColor: '#3a0d0d', borderColor: '#e91916', glow: true, durationMultiplier: 2 }),
+    moderator: role({ label: 'MOD', backgroundColor: '#0b2a12', borderColor: '#00ad03', durationMultiplier: 1.5 }),
+    vip: role({ label: 'VIP', backgroundColor: '#2e0b2a', borderColor: '#e005b9', durationMultiplier: 1.5 }),
+    subscriber: role({ enabled: false, label: 'SUB', backgroundColor: '#1e1033', borderColor: '#9147ff' }),
+    firstMessage: role({ label: 'NEU', backgroundColor: '#2b2406', borderColor: '#f5c518', glow: true }),
+  },
+  emotes: {
+    sevenTv: true,
+    sevenTvLiveUpdates: true,
+    sevenTvPaints: true,
+    sevenTvBadges: true,
+    bttv: true,
+    ffz: true,
+  },
+  filters: {
+    hideCommands: true,
+    hideBots: true,
+    botNames: ['nightbot', 'streamelements', 'moobot', 'streamlabs', 'fossabot', 'sery_bot', 'wizebot', 'botrixoficial'],
+    ignoredUsers: [],
+    showEvents: true,
+  },
+  window: {
+    clickThrough: true,
+    alwaysOnTop: true,
+    hotkeyLock: 'CommandOrControl+Shift+L',
+    hotkeyVisible: 'CommandOrControl+Shift+H',
+    bounds: null, // { x, y, width, height }
+    displayId: null,
+  },
+};
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Deep-merges `source` into a copy of `base`. Only keys that exist in `base`
+ * are taken over (unknown keys are dropped), except where `base` holds null,
+ * which marks a free-form slot. Types must match the default's type.
+ */
+export function mergeSettings(base, source) {
+  if (!isPlainObject(base)) return source === undefined ? base : source;
+  const out = {};
+  for (const key of Object.keys(base)) {
+    const def = base[key];
+    const val = isPlainObject(source) ? source[key] : undefined;
+    if (val === undefined) {
+      out[key] = structuredClone(def);
+    } else if (def === null) {
+      out[key] = val;
+    } else if (isPlainObject(def)) {
+      out[key] = mergeSettings(def, val);
+    } else if (Array.isArray(def)) {
+      out[key] = Array.isArray(val) ? val.slice() : structuredClone(def);
+    } else if (typeof def === typeof val) {
+      out[key] = val;
+    } else {
+      out[key] = def;
+    }
+  }
+  return out;
+}
+
+export function normalizeSettings(raw) {
+  return mergeSettings(DEFAULT_SETTINGS, raw ?? {});
+}
+
+/** Reads `a.b.c` from an object. */
+export function getPath(obj, path) {
+  return path.split('.').reduce((acc, key) => (acc == null ? undefined : acc[key]), obj);
+}
+
+/** Returns a copy of `obj` with `a.b.c` set to `value`. */
+export function setPath(obj, path, value) {
+  const copy = structuredClone(obj);
+  const keys = path.split('.');
+  let cur = copy;
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (!isPlainObject(cur[keys[i]])) cur[keys[i]] = {};
+    cur = cur[keys[i]];
+  }
+  cur[keys[keys.length - 1]] = value;
+  return copy;
+}
+
+export function normalizeChannel(input) {
+  return String(input ?? '')
+    .trim()
+    .replace(/^https?:\/\/(www\.)?twitch\.tv\//i, '')
+    .replace(/^#/, '')
+    .split(/[/?#\s]/)[0]
+    .toLowerCase();
+}

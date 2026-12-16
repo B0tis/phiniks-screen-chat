@@ -1,0 +1,56 @@
+{
+  "name": "twitch-screen-chat",
+  "version": "0.1.0",
+  "description": "Transparentes Twitch-Chat-Overlay für den Bildschirm mit Sprechblasen, Rollen-Styles und 7TV/BTTV/FFZ-Emotes",
+  "main": "src/main/main.js",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "icon": "node scripts/make-icon.js",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "local.twitch-screen-chat",
+    "productName": "Twitch Screen Chat",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "TwitchScreenChat-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "TwitchScreenChat-${version}-setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

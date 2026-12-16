@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' https: data:; connect-src https://7tv.io wss://events.7tv.io https://api.betterttv.net https://api.ivr.fi wss://irc-ws.chat.twitch.tv; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Twitch Screen Chat</title>
+  <link rel="stylesheet" href="overlay.css" />
+  <style id="role-styles"></style>
+</head>
+<body>
+  <div id="edit-frame" aria-hidden="true">
+    <header id="edit-bar">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">Nicht verbunden</span>
+      <span class="spacer"></span>
+      <button id="btn-settings" type="button" title="Einstellungen öffnen">Einstellungen</button>
+      <button id="btn-lock" type="button" title="Overlay sperren (klick-durchlässig)">Sperren</button>
+    </header>
+    <div id="edit-hint">
+      <strong>Bearbeitungsmodus</strong>
+      <span>Oben ziehen zum Verschieben, unten rechts zum Größe ändern.</span>
+      <span id="hint-hotkey"></span>
+    </div>
+    <div id="resize-grip" title="Größe ändern"></div>
+  </div>
+  <main id="chat" aria-live="polite"></main>
+  <script type="module" src="overlay.js"></script>
+</body>
+</html>

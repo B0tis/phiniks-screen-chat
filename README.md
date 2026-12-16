@@ -22,19 +22,27 @@ Der Chat wird anonym gelesen. Ein Twitch-Login oder API-Schlüssel ist nicht nö
 
 ## Starten
 
+Beim ersten Start öffnet sich das Einstellungsfenster. Trage dort deinen Kanal ein und klicke auf **Verbinden**.
+
+### Als exe
+
+`npm run dist` baut zwei Dateien in den Ordner `dist/`:
+
+| Datei | Nutzung |
+| --- | --- |
+| `TwitchScreenChat-<version>-portable.exe` | Ohne Installation per Doppelklick starten |
+| `TwitchScreenChat-<version>-setup.exe` | Installer mit Startmenü- und Desktop-Verknüpfung |
+
+Die Dateien sind nicht signiert. Windows SmartScreen warnt deshalb beim ersten Start.
+Über „Weitere Informationen“ und „Trotzdem ausführen“ lässt sich die App starten.
+
+### Aus dem Quellcode
+
 Voraussetzung ist Node.js 20 oder neuer.
 
 ```bash
 npm install
 npm start
-```
-
-Beim ersten Start öffnet sich das Einstellungsfenster. Trage dort deinen Kanal ein und klicke auf **Verbinden**.
-
-Eine Windows-Installationsdatei erzeugt:
-
-```bash
-npm run dist
 ```
 
 ## Bedienung

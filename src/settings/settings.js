@@ -1,4 +1,7 @@
-import { ROLE_ORDER, ROLE_LABELS, DEFAULT_SETTINGS, getPath, setPath, normalizeChannel } from '../shared/defaults.js';
+import {
+  ROLE_ORDER, ROLE_LABELS, DEFAULT_SETTINGS, getPath, setPath, normalizeChannel, normalizeYouTube, normalizeTikTok, activePlatforms,
+} from '../shared/defaults.js';
+import { parseYouTubeInput } from '../main/platforms/youtube.js';
 import { splitAnchor, withHorizontal, withVertical, HORIZONTALS, VERTICALS } from '../shared/geometry.js';
 import { hexToRgba } from '../overlay/lib/colors.js';
 import { PRESETS, presetMatches } from './presets.js';
@@ -16,6 +19,7 @@ let selectedDisplayId = null;
 let channelInfo = null; // { id, displayName, logo }
 let lastStatus = { status: 'idle' };
 let connecting = false;
+let platformStatus = { youtube: { status: 'idle' }, tiktok: { status: 'idle' } };
 
 // ================================================================= helpers
 
@@ -146,7 +150,8 @@ function refreshFields() {
   refreshPlacement();
   refreshFont();
   previewCaption();
-  document.body.classList.toggle('needs-channel', !state.channel);
+  document.body.classList.toggle('needs-channel', activePlatforms(state).length === 0);
+  refreshPlatforms();
 
   refreshPresets();
   refreshRoles();
@@ -500,7 +505,7 @@ function sendTest(role) {
     return;
   }
   api.sendTestMessage(role);
-  const name = { viewer: 'Zuschauer' }[role] ?? ROLE_LABELS[role] ?? role;
+  const name = { viewer: 'Zuschauer', youtube: 'YouTube-Zuschauer', tiktok: 'TikTok-Zuschauer' }[role] ?? ROLE_LABELS[role] ?? role;
   announce(`Testnachricht als ${name} gesendet.`);
 }
 
@@ -528,17 +533,140 @@ function showStatus(status) {
   showSidebarStatus();
 }
 
+const PLATFORM_NAMES = { twitch: 'Twitch', youtube: 'YouTube', tiktok: 'TikTok' };
+const PLATFORM_SHORT = {
+  idle: 'nicht verbunden',
+  connecting: 'verbindet …',
+  connected: 'verbunden',
+  offline: 'wartet auf den Stream',
+  reconnecting: 'getrennt, neuer Versuch läuft',
+  error: 'Fehler, siehe Start',
+};
+
 function showSidebarStatus() {
   if (!state) return;
-  const dot = $('#side-dot');
-  const text = $('#side-status');
-  if (!state.channel) {
-    dot.className = 'dot';
-    setText(text, 'Noch kein Kanal verbunden');
-    return;
+  const active = activePlatforms(state);
+  for (const li of $$('#side-platforms li')) {
+    const p = li.dataset.platform;
+    const on = p === 'none' ? active.length === 0 : active.includes(p);
+    li.hidden = !on;
+    if (!on || p === 'none') continue;
+    const st = p === 'twitch' ? lastStatus : platformStatus[p] ?? { status: 'idle' };
+    $('.dot', li).className = `dot ${st.status === 'offline' ? 'idle' : st.status}`;
+    const label = p === 'twitch' ? (channelInfo?.displayName ?? state.channel) : PLATFORM_NAMES[p];
+    setText($('.state-text', li), `${label}: ${(p === 'twitch' ? STATUS_SHORT : PLATFORM_SHORT)[st.status] ?? st.status}`);
   }
-  dot.className = `dot ${lastStatus.status}`;
-  setText(text, `${channelInfo?.displayName ?? state.channel}: ${STATUS_SHORT[lastStatus.status] ?? lastStatus.status}`);
+  for (const chip of $$('[data-test="youtube"], [data-test="tiktok"]')) chip.hidden = !active.includes(chip.dataset.test);
+}
+
+// ================================================================= YouTube & TikTok
+
+const PLATFORM_STATUS_TEXT = {
+  youtube: {
+    connecting: () => 'Suche den Livestream …',
+    connected: () => 'Verbunden mit dem Live-Chat.',
+    offline: () => 'Gerade nicht live. Das Overlay verbindet sich von selbst, sobald der Stream startet.',
+    reconnecting: () => 'Verbindung unterbrochen. Neuer Versuch läuft.',
+    error: (d) => ({
+      'not-found': 'Diesen YouTube-Kanal gibt es nicht. Prüfe die Schreibweise.',
+      invalid: 'Das sieht nicht nach einem YouTube-Kanal oder Livestream aus.',
+      'no-chat': 'Der Livestream hat keinen öffentlichen Chat. Neuer Versuch in einer Minute.',
+    }[d] ?? 'YouTube antwortet gerade nicht. Neuer Versuch läuft.'),
+  },
+  tiktok: {
+    connecting: () => 'Verbinde mit TikTok LIVE …',
+    connected: () => 'Verbunden mit dem Live-Chat.',
+    offline: () => 'Gerade nicht live. Das Overlay verbindet sich von selbst, sobald du live gehst.',
+    reconnecting: (d) => (d === 'rate-limit'
+      ? 'Zu viele Verbindungsversuche. Neuer Versuch in zwei Minuten.'
+      : 'Verbindung fehlgeschlagen. Neuer Versuch in 30 Sekunden.'),
+    error: (d) => (d === 'not-found'
+      ? 'Diesen TikTok-Account gibt es nicht. Prüfe die Schreibweise.'
+      : 'Die TikTok-Verbindung konnte nicht gestartet werden.'),
+  },
+};
+
+const PLATFORM_NORMALIZE = { youtube: normalizeYouTube, tiktok: normalizeTikTok };
+const PLATFORM_VALIDATE = {
+  youtube: (v) => (parseYouTubeInput(v) ? '' : 'Gib einen YouTube-Kanal (@name) oder den Link zu einem Livestream ein.'),
+  tiktok: (v) => (/^[a-z0-9._]{2,24}$/.test(v) ? '' : 'TikTok-Namen bestehen nur aus Buchstaben, Ziffern, Punkt und Unterstrich.'),
+};
+
+function refreshPlatforms() {
+  for (const block of $$('.platform-block')) {
+    const p = block.dataset.platform;
+    const input = $('.platform-input', block);
+    const value = state.platforms[p];
+    if (document.activeElement !== input && !input.dataset.dirty) input.value = value;
+    const typed = PLATFORM_NORMALIZE[p](input.value);
+    const same = !!value && typed === value;
+    const btn = $('.platform-connect', block);
+    btn.textContent = same ? 'Trennen' : 'Verbinden';
+    btn.classList.toggle('btn-primary', !same);
+    btn.dataset.mode = same ? 'disconnect' : 'connect';
+    btn.setAttribute('aria-label', `${same ? 'Trennen' : 'Verbinden'}: ${PLATFORM_NAMES[p]}`);
+
+    const st = platformStatus[p] ?? { status: 'idle' };
+    const line = $('.platform-status', block);
+    line.hidden = !value || st.status === 'idle';
+    $('.dot', line).className = `dot ${st.status === 'offline' ? 'idle' : st.status}`;
+    setText($(`#${p}-status`), PLATFORM_STATUS_TEXT[p][st.status]?.(st.detail) ?? '');
+  }
+  showSidebarStatus();
+}
+
+function platformError(p, text) {
+  const el = $(`#${p}-error`);
+  el.textContent = text;
+  el.hidden = !text;
+  $(`#${p}-input`).setAttribute('aria-invalid', String(!!text));
+}
+
+async function connectPlatform(p) {
+  const input = $(`#${p}-input`);
+  const value = PLATFORM_NORMALIZE[p](input.value);
+  if (!value) return platformError(p, `Gib einen ${PLATFORM_NAMES[p]}-Namen ein.`);
+  const problem = PLATFORM_VALIDATE[p](value);
+  if (problem) return platformError(p, problem);
+  platformError(p, '');
+  input.value = value;
+  delete input.dataset.dirty;
+  platformStatus[p] = { status: 'connecting' };
+  update(`platforms.${p}`, value);
+  await flushSettings();
+  document.body.classList.remove('needs-channel');
+  refreshPlatforms();
+  syncPreview();
+  announce(`${PLATFORM_NAMES[p]} wird verbunden.`);
+}
+
+async function disconnectPlatform(p) {
+  const before = structuredClone(state);
+  update(`platforms.${p}`, '');
+  await flushSettings();
+  $(`#${p}-input`).value = '';
+  refreshPlatforms();
+  document.body.classList.toggle('needs-channel', activePlatforms(state).length === 0);
+  syncPreview();
+  toast(`${PLATFORM_NAMES[p]} getrennt.`, async () => {
+    await restore(before);
+    refreshPlatforms();
+  });
+}
+
+function bindPlatforms() {
+  for (const block of $$('.platform-block')) {
+    const p = block.dataset.platform;
+    const input = $('.platform-input', block);
+    const btn = $('.platform-connect', block);
+    btn.addEventListener('click', () => (btn.dataset.mode === 'disconnect' ? disconnectPlatform(p) : connectPlatform(p)));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') connectPlatform(p); });
+    input.addEventListener('input', () => {
+      input.dataset.dirty = '1';
+      platformError(p, '');
+      refreshPlatforms();
+    });
+  }
 }
 
 function showChannelCard() {
@@ -591,7 +719,7 @@ async function disconnectChannel() {
   channelInfo = null;
   showChannelCard();
   refreshChannelButton();
-  document.body.classList.add('needs-channel');
+  document.body.classList.toggle('needs-channel', activePlatforms(state).length === 0);
   toast('Kanal getrennt. Das Overlay zeigt keinen Chat mehr.', async () => {
     await restore(before);
     $('#channel-input').value = before.channel;
@@ -1156,6 +1284,7 @@ async function init() {
   bindScenes();
   bindPlacement();
   bindChannel();
+  bindPlatforms();
   bindGroupResets();
   for (const svg of $$('svg.icon')) {
     svg.setAttribute('aria-hidden', 'true');
@@ -1168,12 +1297,13 @@ async function init() {
   showVisible(initial.visible ?? true);
   showStatus(initial.status);
   $('#channel-input').value = state.channel;
-  if (!state.channel) selectTab($('#tab-start'));
+  if (initial.platformStatus) platformStatus = initial.platformStatus;
+  if (activePlatforms(state).length === 0) selectTab($('#tab-start'));
   refreshFields();
   showChannelCard();
   syncPreview();
   await loadDisplays();
-  if (!state.channel) $('#channel-input').focus();
+  if (activePlatforms(state).length === 0) $('#channel-input').focus();
 
   if (state.channel) {
     lookupChannel(state.channel).then((info) => {
@@ -1197,6 +1327,10 @@ async function init() {
     }
   });
   api.onStatus(showStatus);
+  api.onPlatformStatus(({ platform, ...status }) => {
+    platformStatus[platform] = status;
+    refreshPlatforms();
+  });
   api.onLockState(showLock);
   api.onVisibleState(showVisible);
   api.onHotkeyError((failed) => {

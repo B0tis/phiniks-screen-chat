@@ -1,6 +1,6 @@
 {
   "name": "twitch-screen-chat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Transparentes Twitch-Chat-Overlay für den Bildschirm mit Sprechblasen, Rollen-Styles und 7TV/BTTV/FFZ-Emotes",
   "main": "src/main/main.js",
   "type": "module",
@@ -52,5 +52,8 @@
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.6.0"
   }
 }

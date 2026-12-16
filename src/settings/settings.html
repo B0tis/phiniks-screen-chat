@@ -49,7 +49,12 @@
 
     <section class="overlay-state" aria-labelledby="state-title">
       <h2 class="state-title" id="state-title">Overlay</h2>
-      <p class="state-line"><span class="dot" id="side-dot"></span><span id="side-status" role="status">Noch nicht verbunden</span></p>
+      <ul class="state-platforms" id="side-platforms">
+        <li data-platform="none"><span class="dot"></span><span class="state-text" role="status">Noch kein Kanal verbunden</span></li>
+        <li data-platform="twitch" hidden><span class="dot"></span><span class="state-text" role="status"></span></li>
+        <li data-platform="youtube" hidden><span class="dot"></span><span class="state-text" role="status"></span></li>
+        <li data-platform="tiktok" hidden><span class="dot"></span><span class="state-text" role="status"></span></li>
+      </ul>
       <p class="state-line state-visibility">
         <span id="visibility-text">Sichtbar</span>
         <button type="button" class="btn btn-small btn-ghost" id="btn-visibility">Ausblenden</button>
@@ -74,9 +79,11 @@
 
     <!-- ------------------------------------------------------- START -->
     <section class="panel" role="tabpanel" id="panel-start" aria-labelledby="tab-start">
-      <p class="lead">Verbinde deinen Kanal und wähle einen Stil. Alles Weitere kannst du später feiner einstellen.</p>
+      <p class="lead">Verbinde deine Kanäle von Twitch, YouTube oder TikTok und wähle einen Stil. Alles Weitere kannst du später feiner einstellen.</p>
       <div class="group">
-        <h2 class="group-title">Kanal</h2>
+        <h2 class="group-title">Kanäle</h2>
+        <p class="hint group-hint">Verbinde einen oder mehrere Kanäle. Alle Nachrichten erscheinen gemeinsam im Overlay.</p>
+        <h3 class="platform-title" id="lbl-twitch"><span class="platform-mark platform-twitch" aria-hidden="true"></span>Twitch</h3>
         <div class="channel-form">
           <label for="channel-input" class="visually-hidden">Twitch-Kanal</label>
           <input type="text" id="channel-input" placeholder="Kanalname oder twitch.tv-Link" spellcheck="false" autocomplete="off" aria-describedby="channel-error channel-pending channel-hint" />
@@ -92,6 +99,30 @@
           </div>
         </div>
         <p class="hint" id="channel-hint">Der Chat wird anonym mitgelesen. Du musst dich nicht anmelden.</p>
+
+        <div class="platform-block" data-platform="youtube">
+          <h3 class="platform-title" id="lbl-youtube"><span class="platform-mark platform-youtube" aria-hidden="true"></span>YouTube</h3>
+          <div class="channel-form">
+            <label for="youtube-input" class="visually-hidden">YouTube-Kanal oder Livestream</label>
+            <input type="text" id="youtube-input" class="platform-input" placeholder="@kanal oder Link zum Livestream" spellcheck="false" autocomplete="off" aria-describedby="youtube-error youtube-status youtube-hint" />
+            <button type="button" class="btn btn-primary platform-connect">Verbinden</button>
+          </div>
+          <p class="field-error platform-error" id="youtube-error" role="alert" hidden></p>
+          <p class="platform-status" hidden><span class="dot"></span><span id="youtube-status"></span></p>
+          <p class="hint" id="youtube-hint">Ohne Anmeldung. Ist der Kanal gerade nicht live, verbindet sich das Overlay von selbst, sobald der Stream startet.</p>
+        </div>
+
+        <div class="platform-block" data-platform="tiktok">
+          <h3 class="platform-title" id="lbl-tiktok"><span class="platform-mark platform-tiktok" aria-hidden="true"></span>TikTok</h3>
+          <div class="channel-form">
+            <label for="tiktok-input" class="visually-hidden">TikTok-Nutzername</label>
+            <input type="text" id="tiktok-input" class="platform-input" placeholder="@nutzername" spellcheck="false" autocomplete="off" aria-describedby="tiktok-error tiktok-status tiktok-hint" />
+            <button type="button" class="btn btn-primary platform-connect">Verbinden</button>
+          </div>
+          <p class="field-error platform-error" id="tiktok-error" role="alert" hidden></p>
+          <p class="platform-status" hidden><span class="dot"></span><span id="tiktok-status"></span></p>
+          <p class="hint" id="tiktok-hint">TikTok hat keine offizielle Schnittstelle für den Live-Chat. Die Verbindung läuft deshalb über den Dienst Euler Stream und klappt nur, solange du live bist.</p>
+        </div>
       </div>
 
       <aside class="callout" aria-labelledby="callout-title">
@@ -327,6 +358,10 @@
           <div class="row-text"><label class="row-label" for="f-badges">Abzeichen zeigen</label></div>
           <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-badges" data-key="appearance.showBadges" /></div>
         </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-platform-icon">Plattform-Symbol vor dem Namen</label><p class="hint">Zeigt, ob eine Nachricht von Twitch, YouTube oder TikTok kommt. Nur sichtbar, wenn mehrere Plattformen verbunden sind.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-platform-icon" data-key="appearance.showPlatformIcon" /></div>
+        </div>
       </div>
 
       <div class="group" data-reset-group>
@@ -355,7 +390,7 @@
 
     <!-- ------------------------------------------------------- ROLES -->
     <section class="panel" role="tabpanel" id="panel-roles" aria-labelledby="tab-roles" hidden>
-      <p class="lead">Hebe bestimmte Leute im Chat hervor. Hat jemand mehrere Rollen, gilt die oberste hervorgehobene.</p>
+      <p class="lead">Hebe bestimmte Leute im Chat hervor. Hat jemand mehrere Rollen, gilt die oberste hervorgehobene. Auf YouTube und TikTok zählen Kanalbesitzer als Streamer und Mitglieder als Abonnenten. VIP und Erste Nachricht gibt es nur auf Twitch.</p>
       <div class="roles" id="roles"></div>
     </section>
 
@@ -414,7 +449,7 @@
       <div class="group">
         <h2 class="group-title">Hinweise im Chat</h2>
         <div class="row">
-          <div class="row-text"><label class="row-label" for="f-events">Subs und Raids</label></div>
+          <div class="row-text"><label class="row-label" for="f-events">Subs, Raids, Super Chats und Geschenke</label></div>
           <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-events" data-key="filters.showEvents" /></div>
         </div>
         <div class="row">
@@ -496,6 +531,8 @@
           <button type="button" class="chip" data-test="vip">VIP</button>
           <button type="button" class="chip" data-test="moderator">Mod</button>
           <button type="button" class="chip" data-test="broadcaster">Streamer</button>
+          <button type="button" class="chip" data-test="youtube" hidden>YouTube</button>
+          <button type="button" class="chip" data-test="tiktok" hidden>TikTok</button>
         </div>
         <button type="button" class="btn btn-small btn-quiet clear-btn" id="btn-clear"><svg class="icon"><use href="#i-trash"/></svg>Overlay leeren</button>
       </div>

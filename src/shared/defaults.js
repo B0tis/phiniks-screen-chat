@@ -35,6 +35,11 @@ function role(overrides) {
 
 export const DEFAULT_SETTINGS = {
   channel: '',
+  // further platforms, shown in the same overlay as the Twitch chat
+  platforms: {
+    youtube: '', // @handle, channel URL or video URL
+    tiktok: '', // @username
+  },
   layout: {
     mode: 'bubble', // 'bubble' | 'list'
     anchor: 'bottom-left',
@@ -66,6 +71,7 @@ export const DEFAULT_SETTINGS = {
     customNameColor: '#bf94ff',
     readableNames: true,
     showBadges: true,
+    showPlatformIcon: true, // only shown when more than one platform is connected
     showTail: true,
     emoteSize: 28,
     bigEmoteOnly: true,
@@ -173,6 +179,30 @@ export function setPath(obj, path, value) {
   }
   cur[keys[keys.length - 1]] = value;
   return copy;
+}
+
+/** "@name", "name", youtube.com/@name, /channel/UC…, /watch?v=…, youtu.be/… -> trimmed input or '' */
+export function normalizeYouTube(input) {
+  return String(input ?? '').trim();
+}
+
+/** "@name", "name" or tiktok.com/@name/live -> "name" */
+export function normalizeTikTok(input) {
+  return String(input ?? '')
+    .trim()
+    .replace(/^https?:\/\/(www\.|m\.)?tiktok\.com\//i, '')
+    .replace(/^@/, '')
+    .split(/[/?#\s]/)[0]
+    .toLowerCase();
+}
+
+/** Platforms that are set up, in display order. */
+export function activePlatforms(settings) {
+  const list = [];
+  if (settings.channel) list.push('twitch');
+  if (settings.platforms?.youtube) list.push('youtube');
+  if (settings.platforms?.tiktok) list.push('tiktok');
+  return list;
 }
 
 export function normalizeChannel(input) {

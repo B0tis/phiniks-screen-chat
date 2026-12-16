@@ -2,8 +2,10 @@ import { app, BrowserWindow, ipcMain, Tray, Menu, globalShortcut, screen, native
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { normalizeSettings, DEFAULT_SETTINGS } from '../shared/defaults.js';
+import { normalizeSettings, DEFAULT_SETTINGS, activePlatforms } from '../shared/defaults.js';
 import { computeSnapBounds, inferAnchor } from '../shared/geometry.js';
+import { YouTubeChat } from './platforms/youtube.js';
+import { TikTokChat } from './platforms/tiktok.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..', '..');
@@ -59,6 +61,39 @@ function saveSettingsNow() {
 function broadcast(channel, data) {
   for (const win of [overlay, settingsWin]) {
     if (win && !win.isDestroyed()) win.webContents.send(channel, data);
+  }
+}
+
+// ------------------------------------------------------------ YouTube & TikTok
+
+const platformStatus = { youtube: { status: 'idle' }, tiktok: { status: 'idle' } };
+const platformTarget = { youtube: '', tiktok: '' };
+
+function makeHandlers(platform) {
+  return {
+    onEvent: (event) => {
+      if (overlay && !overlay.isDestroyed()) overlay.webContents.send('platform-event', event);
+    },
+    onStatus: (status) => {
+      platformStatus[platform] = status;
+      broadcast('platform-status', { platform, ...status });
+    },
+  };
+}
+
+const platformClients = {
+  youtube: new YouTubeChat(makeHandlers('youtube')),
+  tiktok: new TikTokChat(makeHandlers('tiktok')),
+};
+
+/** (Re)starts YouTube/TikTok when their channel changed in the settings. */
+function syncPlatforms() {
+  for (const platform of Object.keys(platformClients)) {
+    const target = settings.platforms[platform] ?? '';
+    if (target === platformTarget[platform]) continue;
+    platformTarget[platform] = target;
+    if (target) platformClients[platform].start(target);
+    else platformClients[platform].stop();
   }
 }
 
@@ -276,7 +311,9 @@ function registerHotkeys() {
 function updateTray() {
   if (!tray) return;
   const visible = overlay?.isVisible() ?? false;
-  tray.setToolTip(`Twitch Screen Chat${settings.channel ? ` – #${settings.channel}` : ''}`);
+  const names = { twitch: `#${settings.channel}`, youtube: 'YouTube', tiktok: 'TikTok' };
+  const active = activePlatforms(settings).map((p) => names[p]);
+  tray.setToolTip(`Twitch Screen Chat${active.length ? ` – ${active.join(', ')}` : ''}`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Einstellungen …', click: openSettings },
     { type: 'separator' },
@@ -298,7 +335,7 @@ function createTray() {
 
 // ------------------------------------------------------------ IPC
 
-ipcMain.handle('state:get', () => ({ settings, locked, status: lastStatus, visible: overlay?.isVisible() ?? true }));
+ipcMain.handle('state:get', () => ({ settings, locked, status: lastStatus, visible: overlay?.isVisible() ?? true, platformStatus }));
 ipcMain.on('overlay:toggle-visible', toggleVisible);
 
 ipcMain.handle('settings:set', (_e, incoming) => {
@@ -310,6 +347,7 @@ ipcMain.handle('settings:set', (_e, incoming) => {
   settings.window.displayId = keepDisplay;
   applyWindowFlags();
   if (prevHotkeys !== `${settings.window.hotkeyLock}|${settings.window.hotkeyVisible}`) registerHotkeys();
+  syncPlatforms();
   saveSettingsSoon();
   broadcast('settings', settings);
   updateTray();
@@ -318,7 +356,7 @@ ipcMain.handle('settings:set', (_e, incoming) => {
 
 ipcMain.handle('settings:reset', () => {
   const keep = settings.window.bounds;
-  settings = normalizeSettings({ ...structuredClone(DEFAULT_SETTINGS), channel: settings.channel });
+  settings = normalizeSettings({ ...structuredClone(DEFAULT_SETTINGS), channel: settings.channel, platforms: settings.platforms });
   settings.window.bounds = keep;
   applyWindowFlags();
   registerHotkeys();
@@ -380,11 +418,12 @@ ipcMain.on('status:report', (_e, status) => {
 
 app.whenReady().then(() => {
   loadSettings();
-  const firstRun = !settings.channel;
+  const firstRun = activePlatforms(settings).length === 0;
   locked = !firstRun; // first start: show the frame so the user sees where the chat lives
   createOverlay();
   createTray();
   registerHotkeys();
+  syncPlatforms();
   if (firstRun || process.env.TSC_OPEN_SETTINGS) openSettings();
 });
 
@@ -393,6 +432,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  for (const client of Object.values(platformClients)) client.stop();
   globalShortcut.unregisterAll();
   saveSettingsNow();
 });

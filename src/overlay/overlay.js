@@ -1,4 +1,4 @@
-import { normalizeSettings, ROLE_ORDER, normalizeChannel } from '../shared/defaults.js';
+import { normalizeSettings, ROLE_ORDER, normalizeChannel, activePlatforms } from '../shared/defaults.js';
 import { parseAction, parseBadgesTag } from './lib/irc.js';
 import { tokenizeMessage, isEmoteOnly } from './lib/tokenize.js';
 import { resolveRoles, primaryRole } from './lib/roles.js';
@@ -18,6 +18,7 @@ const statusDot = document.getElementById('status-dot');
 const statusText = document.getElementById('status-text');
 
 let settings = normalizeSettings({});
+const PLATFORM_NAMES = { twitch: 'Twitch', youtube: 'YouTube', tiktok: 'TikTok' };
 let channel = { login: '', id: null };
 let loadedEmoteKey = '';
 
@@ -46,12 +47,29 @@ const STATUS_TEXT = {
   error: (d) => `Fehler: ${d}`,
 };
 
+let twitchStatus = { status: 'idle', text: '' };
+const platformState = { youtube: 'idle', tiktok: 'idle' };
+const SHORT = { connected: 'verbunden', connecting: 'verbindet', offline: 'nicht live', reconnecting: 'getrennt', error: 'Fehler', idle: 'aus' };
+
 function setStatus(status, detail = '') {
-  statusDot.className = `dot ${status}`;
   let text = STATUS_TEXT[status]?.(detail) ?? status;
   if (status === 'connected') text += `, ${registry.count()} Emotes`;
-  statusText.textContent = text;
+  twitchStatus = { status, text };
+  renderEditStatus();
   api?.reportStatus({ status, detail, text, emotes: registry.count() });
+}
+
+/** Edit bar: Twitch details when it's the only platform, otherwise one word per platform. */
+function renderEditStatus() {
+  const active = activePlatforms(settings);
+  if (active.length <= 1 && !active.some((p) => p !== 'twitch')) {
+    statusDot.className = `dot ${twitchStatus.status}`;
+    statusText.textContent = twitchStatus.text;
+    return;
+  }
+  const states = active.map((p) => [p, p === 'twitch' ? twitchStatus.status : platformState[p]]);
+  statusDot.className = `dot ${states.some(([, st]) => st === 'connected') ? 'connected' : states[0][1]}`;
+  statusText.textContent = states.map(([p, st]) => `${PLATFORM_NAMES[p]} ${SHORT[st] ?? st}`).join(', ');
 }
 
 // ---------------------------------------------------------------- settings
@@ -92,6 +110,9 @@ function applySettings(next) {
   ].filter(Boolean).join(' ');
 
   roleStyleEl.textContent = buildRoleCss(settings.roles);
+  // the platform icon only helps when chats from several platforms are mixed
+  document.body.classList.toggle('multi-platform', a.showPlatformIcon && activePlatforms(settings).length > 1);
+  renderEditStatus();
 
   if (prev.timing.autoHide !== timing.autoHide || prev.timing.displaySeconds !== timing.displaySeconds) {
     for (const el of chatEl.children) scheduleRemoval(el);
@@ -179,6 +200,7 @@ function handleIrc(msg) {
     case 'CLEARCHAT': {
       const user = msg.params[1];
       for (const el of [...chatEl.children]) {
+        if (el.dataset.platform !== 'twitch') continue;
         if (!user || el.dataset.user === user.toLowerCase()) removeMessage(el, true);
       }
       break;
@@ -191,6 +213,29 @@ function handleIrc(msg) {
     default:
       break;
   }
+}
+
+function isFiltered(login, displayName, text) {
+  const f = settings.filters;
+  const names = [login, displayName].filter(Boolean).map((n) => n.toLowerCase());
+  if (f.ignoredUsers.some((u) => names.includes(u.toLowerCase()))) return true;
+  if (f.hideBots && f.botNames.some((u) => names.includes(u.toLowerCase()))) return true;
+  return f.hideCommands && /^!/.test(text.trim());
+}
+
+function handlePlatformEvent(ev) {
+  if (ev.type === 'delete') {
+    for (const el of [...chatEl.children]) if (el.dataset.id === `${ev.platform}:${ev.id}`) removeMessage(el, true);
+    return;
+  }
+  if (ev.type === 'delete-user') {
+    for (const el of [...chatEl.children]) if (el.dataset.user === `${ev.platform}:${ev.userId}`) removeMessage(el, true);
+    return;
+  }
+  if (ev.event && !settings.filters.showEvents) return;
+  const text = (ev.parts ?? []).map((p) => p.text ?? '').join('');
+  if (!ev.event && isFiltered(ev.login, ev.displayName, text)) return;
+  addMessage(buildPlatformMessage(ev));
 }
 
 function handlePrivmsg(msg) {
@@ -208,8 +253,56 @@ function handlePrivmsg(msg) {
 function buildMessage(tags, rawText, { system = '' } = {}) {
   const { text, action } = parseAction(rawText);
   const login = (tags.login || '').toLowerCase();
-  const roles = resolveRoles(tags, channel.login);
-  const role = system ? null : primaryRole(roles, settings.roles);
+  const displayName = tags['display-name'] || login;
+  const badgeList = [];
+  for (const { set, version } of parseBadgesTag(tags.badges)) {
+    const badge = badges.get(set, version);
+    if (badge) badgeList.push(badge);
+  }
+  return renderMessage({
+    platform: 'twitch',
+    id: tags.id || '',
+    user: login,
+    roles: resolveRoles(tags, channel.login),
+    badges: badgeList,
+    name: displayName.toLowerCase() === login || !login ? displayName : `${displayName} (${login})`,
+    color: tags.color || defaultNameColor(login),
+    fragments: text ? tokenizeMessage(text, tags.emotes, (w) => registry.lookup(w)) : [],
+    action,
+    system,
+    sevenTvUserId: tags['user-id'],
+  });
+}
+
+/** YouTube / TikTok message from the main process -> overlay element. */
+function buildPlatformMessage(ev) {
+  const fragments = [];
+  for (const part of ev.parts ?? []) {
+    if (part.type === 'emote') fragments.push({ type: 'emote', name: part.name, url: part.url, zeroWidth: false, provider: ev.platform });
+    else fragments.push(...tokenizeMessage(part.text, '', (w) => registry.lookup(w)));
+  }
+  return renderMessage({
+    platform: ev.platform,
+    id: `${ev.platform}:${ev.id}`,
+    user: `${ev.platform}:${ev.userId}`,
+    roles: ROLE_ORDER.filter((r) => ev.roles?.includes(r)),
+    badges: ev.badges ?? [],
+    name: ev.displayName,
+    color: defaultNameColor(ev.login || ev.displayName),
+    fragments,
+    action: false,
+    system: ev.event ?? '',
+  });
+}
+
+/**
+ * Shared renderer for all platforms.
+ * @param {{ platform: string, id: string, user: string, roles: string[], badges: {url:string,title:string}[],
+ *   name: string, color: string, fragments: object[], action: boolean, system: string, sevenTvUserId?: string }} m
+ */
+function renderMessage(m) {
+  // events with a user (Super Chat, gifts) keep the user's role look; plain notices don't
+  const role = m.system && !m.name ? null : primaryRole(m.roles, settings.roles);
   const roleCfg = role ? settings.roles[role] : null;
   const a = settings.appearance;
 
@@ -217,34 +310,35 @@ function buildMessage(tags, rawText, { system = '' } = {}) {
   el.className = 'msg';
   if (role) el.classList.add(`role-${role}`);
   if (roleCfg?.glow) el.classList.add('glow');
-  if (action) el.classList.add('action');
-  if (system) el.classList.add('system');
-  el.dataset.user = login;
-  el.dataset.id = tags.id || '';
-  el.dataset.duration = String(settings.timing.displaySeconds * (roleCfg?.durationMultiplier ?? 1) * (system ? 1.5 : 1));
+  if (m.action) el.classList.add('action');
+  if (m.system) el.classList.add('system');
+  el.dataset.platform = m.platform;
+  el.dataset.user = m.user;
+  el.dataset.id = m.id;
+  el.dataset.duration = String(settings.timing.displaySeconds * (roleCfg?.durationMultiplier ?? 1) * (m.system ? 1.5 : 1));
 
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
   el.append(bubble);
 
-  if (system) {
+  if (m.system) {
     const sys = document.createElement('span');
     sys.className = 'system-text';
-    sys.textContent = system;
+    sys.textContent = m.system;
     bubble.append(sys);
-    if (!text) return el;
+    if (!m.fragments.length) return el;
   }
 
-  // --- meta line: badges, role label, name
+  // --- meta line: platform, badges, role label, name
   const meta = document.createElement('span');
   meta.className = 'meta';
 
-  if (a.showBadges) {
-    for (const { set, version } of parseBadgesTag(tags.badges)) {
-      const badge = badges.get(set, version);
-      if (badge) meta.append(img('badge', badge.url, badge.title));
-    }
-  }
+  const icon = document.createElement('span');
+  icon.className = `platform-icon platform-${m.platform}`;
+  icon.title = PLATFORM_NAMES[m.platform] ?? m.platform;
+  meta.append(icon);
+
+  if (a.showBadges) for (const b of m.badges) meta.append(img('badge', b.url, b.title));
 
   if (roleCfg?.showLabel && roleCfg.label) {
     const label = document.createElement('span');
@@ -255,32 +349,31 @@ function buildMessage(tags, rawText, { system = '' } = {}) {
 
   const name = document.createElement('span');
   name.className = 'name';
-  const displayName = tags['display-name'] || login;
-  name.textContent = displayName.toLowerCase() === login || !login ? displayName : `${displayName} (${login})`;
-  let color = tags.color || defaultNameColor(login);
+  name.textContent = m.name;
+  let color = m.color;
   if (a.nameColorMode === 'custom') color = a.customNameColor;
   if (roleCfg?.nameColor) color = roleCfg.nameColor;
   if (a.readableNames) color = ensureReadable(color, roleCfg?.enabled ? roleCfg.backgroundColor : a.backgroundColor);
   name.style.color = color;
-  if (action) el.style.setProperty('--action-color', color);
+  if (m.action) el.style.setProperty('--action-color', color);
   meta.append(name);
 
   const colon = document.createElement('span');
   colon.className = 'colon';
-  colon.textContent = action ? '' : ':';
+  colon.textContent = m.action ? '' : ':';
   meta.append(colon);
-  bubble.append(meta);
+  // an event line already names the user
+  if (!m.system) bubble.append(meta);
 
   // --- body with emotes
   const body = document.createElement('span');
   body.className = 'body';
-  const fragments = tokenizeMessage(text, tags.emotes, (w) => registry.lookup(w));
-  if (a.bigEmoteOnly && isEmoteOnly(fragments)) el.classList.add('emote-only');
-  renderFragments(body, fragments);
+  if (a.bigEmoteOnly && isEmoteOnly(m.fragments)) el.classList.add('emote-only');
+  renderFragments(body, m.fragments);
   bubble.append(body);
 
-  // --- 7TV cosmetics (async; patched in when available)
-  const userId = tags['user-id'];
+  // --- 7TV cosmetics (Twitch only; async, patched in when available)
+  const userId = m.sevenTvUserId;
   const e = settings.emotes;
   if (userId && e.sevenTv && (e.sevenTvPaints || e.sevenTvBadges)) {
     cosmetics.forUser(userId).then((c) => {
@@ -292,7 +385,7 @@ function buildMessage(tags, rawText, { system = '' } = {}) {
         if (c.paint.filter) name.style.filter = c.paint.filter;
       }
       if (e.sevenTvBadges && a.showBadges && c.badge) {
-        meta.insertBefore(img('badge', c.badge.url, c.badge.title), meta.firstChild);
+        meta.insertBefore(img('badge', c.badge.url, c.badge.title), icon.nextSibling);
       }
     });
   }
@@ -442,11 +535,23 @@ const TEST_USERS = {
   viewer: { name: 'ZuschauerZoe', badges: '', color: '#5F9EA0', text: 'Wie heißt das Spiel nochmal? @Streamer' },
 };
 
+const PLATFORM_TEST = {
+  youtube: { displayName: 'YouTubeYara', roles: ['subscriber'], text: 'Grüße aus dem YouTube-Chat! 👋' },
+  tiktok: { displayName: 'TikTokTim', roles: [], text: 'Hallo von TikTok, wie läuft die Runde? 🔥' },
+};
+
 function sendTestMessage(kind) {
   addMessage(buildTestMessage(kind));
 }
 
 function buildTestMessage(kind, { stableEmote = false } = {}) {
+  if (PLATFORM_TEST[kind]) {
+    const t = PLATFORM_TEST[kind];
+    return buildPlatformMessage({
+      platform: kind, id: `test-${Date.now()}-${Math.random()}`, userId: `test-${kind}`, login: t.displayName.toLowerCase(),
+      displayName: t.displayName, roles: t.roles, badges: [], parts: [{ type: 'text', text: t.text }],
+    });
+  }
   const keys = Object.keys(TEST_USERS);
   const role = kind === 'random' || !TEST_USERS[kind] ? keys[Math.floor(Math.random() * keys.length)] : kind;
   const u = { ...TEST_USERS[role] };
@@ -512,7 +617,9 @@ const PREVIEW_SAMPLES = ['broadcaster', 'moderator', 'vip', 'subscriber', 'viewe
 
 function renderPreviewSamples() {
   chatEl.replaceChildren();
-  for (const role of PREVIEW_SAMPLES) {
+  const extra = ['youtube', 'tiktok'].filter((p) => settings.platforms?.[p]);
+  const samples = [...PREVIEW_SAMPLES.slice(0, -1), ...extra, PREVIEW_SAMPLES.at(-1)];
+  for (const role of samples) {
     const el = buildTestMessage(role, { stableEmote: true });
     el.dataset.sticky = '1';
     addMessage(el, { animate: false });
@@ -547,6 +654,11 @@ if (PREVIEW) {
   startPreview();
 } else if (api) {
   api.onSettings(applySettings);
+  api.onPlatformEvent(handlePlatformEvent);
+  api.onPlatformStatus(({ platform, status }) => {
+    platformState[platform] = status;
+    renderEditStatus();
+  });
   api.onTestMessage(sendTestMessage);
   api.onLockState((locked) => setEditing(!locked));
   api.onClear(() => chatEl.replaceChildren());

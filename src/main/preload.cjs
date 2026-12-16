@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('tsc', {
   onStatus: on('status'),
   onHotkeyError: on('hotkey-error'),
   onVisibleState: on('visible-state'),
+  onPlatformEvent: on('platform-event'),
+  onPlatformStatus: on('platform-status'),
 
   reportStatus: (status) => ipcRenderer.send('status:report', status),
   openSettings: () => ipcRenderer.send('settings:open'),

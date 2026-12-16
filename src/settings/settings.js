@@ -564,7 +564,7 @@ function showSidebarStatus() {
 const PLATFORM_STATUS_TEXT = {
   youtube: {
     connecting: () => 'Suche den Livestream …',
-    connected: () => 'Verbunden mit dem Live-Chat.',
+    connected: (d) => (d ? `Verbunden mit „${d}“.` : 'Verbunden mit dem Live-Chat.'),
     offline: () => 'Gerade nicht live. Das Overlay verbindet sich von selbst, sobald der Stream startet.',
     reconnecting: () => 'Verbindung unterbrochen. Neuer Versuch läuft.',
     error: (d) => ({
@@ -610,9 +610,21 @@ function refreshPlatforms() {
     const line = $('.platform-status', block);
     line.hidden = !value || st.status === 'idle';
     $('.dot', line).className = `dot ${st.status === 'offline' ? 'idle' : st.status}`;
-    setText($(`#${p}-status`), PLATFORM_STATUS_TEXT[p][st.status]?.(st.detail) ?? '');
+    let text = PLATFORM_STATUS_TEXT[p][st.status]?.(st.detail) ?? '';
+    if (st.status === 'connected') text += ` ${activityText(st)}`;
+    setText($(`#${p}-status`), text);
   }
   showSidebarStatus();
+}
+
+/** "3 Nachrichten empfangen, die letzte vor 40 Sekunden." */
+function activityText({ count = 0, lastAt = 0 }) {
+  if (!count) return 'Seit dem Verbinden ist noch keine neue Nachricht gekommen.';
+  const secs = Math.max(0, Math.round((Date.now() - lastAt) / 1000));
+  const ago = secs < 5 ? 'gerade eben'
+    : secs < 60 ? `vor ${secs} Sekunden`
+      : `vor ${Math.round(secs / 60)} ${Math.round(secs / 60) === 1 ? 'Minute' : 'Minuten'}`;
+  return `${count} ${count === 1 ? 'Nachricht' : 'Nachrichten'} empfangen, die letzte ${ago}.`;
 }
 
 function platformError(p, text) {
@@ -1331,6 +1343,8 @@ async function init() {
     platformStatus[platform] = status;
     refreshPlatforms();
   });
+  // keeps "die letzte vor … Sekunden" current
+  setInterval(() => { if (Object.values(platformStatus).some((st) => st.status === 'connected')) refreshPlatforms(); }, 5000);
   api.onLockState(showLock);
   api.onVisibleState(showVisible);
   api.onHotkeyError((failed) => {

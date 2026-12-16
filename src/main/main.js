@@ -69,14 +69,32 @@ function broadcast(channel, data) {
 const platformStatus = { youtube: { status: 'idle' }, tiktok: { status: 'idle' } };
 const platformTarget = { youtube: '', tiktok: '' };
 
+// message counter per platform, so the settings can show that a quiet chat is still connected
+const platformStats = { youtube: { count: 0, lastAt: 0 }, tiktok: { count: 0, lastAt: 0 } };
+const statsTimers = {};
+
+function sendPlatformStatus(platform) {
+  platformStatus[platform] = { ...platformStatus[platform], ...platformStats[platform] };
+  broadcast('platform-status', { platform, ...platformStatus[platform] });
+}
+
 function makeHandlers(platform) {
   return {
     onEvent: (event) => {
       if (overlay && !overlay.isDestroyed()) overlay.webContents.send('platform-event', event);
+      if (event.type !== 'message' || event.history) return;
+      platformStats[platform].count++;
+      platformStats[platform].lastAt = Date.now();
+      // at most one status update every two seconds, even in a busy chat
+      statsTimers[platform] ??= setTimeout(() => {
+        statsTimers[platform] = null;
+        sendPlatformStatus(platform);
+      }, 2000);
     },
     onStatus: (status) => {
+      if (status.status === 'connecting' || status.status === 'idle') platformStats[platform] = { count: 0, lastAt: 0 };
       platformStatus[platform] = status;
-      broadcast('platform-status', { platform, ...status });
+      sendPlatformStatus(platform);
     },
   };
 }

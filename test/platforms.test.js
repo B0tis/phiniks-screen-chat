@@ -118,7 +118,7 @@ test('YouTubeChat reports offline channels and skips the history batch', async (
   const events = [];
   const pages = {
     '/@off/live': '<link rel="canonical" href="https://www.youtube.com/@off">',
-    '/@on/live': '<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk">"isLiveNow":true',
+    '/@on/live': '<meta name="title" content="Mein &amp; Stream"><link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk">"isLiveNow":true',
     '/live_chat': '"INNERTUBE_API_KEY":"KEY","INNERTUBE_CONTEXT_CLIENT_VERSION":"2.1"<script>var ytInitialData = {"contents":{"liveChatRenderer":{"continuations":[{"timedContinuationData":{"continuation":"c0","timeoutMs":1000}}]}}};</script>',
   };
   let polls = 0;
@@ -127,13 +127,18 @@ test('YouTubeChat reports offline channels and skips the history batch', async (
     if (opts?.method === 'POST') {
       polls++;
       const token = JSON.parse(opts.body).continuation;
-      const actions = [textItem({ id: `${token}-msg` })];
+      const now = Date.now() * 1000;
+      const actions = token === 'c0'
+        // history: one old message, four recent ones (only the last three may show)
+        ? [textItem({ id: 'old', timestampUsec: String(now - 600e6) }), ...[1, 2, 3, 4].map((n) => textItem({ id: `h${n}`, timestampUsec: String(now - (10 - n) * 1e6) }))]
+        : [textItem({ id: `${token}-msg` })];
       return { ok: true, json: async () => ({ continuationContents: { liveChatContinuation: { actions, continuations: [{ timedContinuationData: { continuation: `c${polls}`, timeoutMs: 1000 } }] } } }) };
     }
     const body = pages[u.pathname];
     return body ? { ok: true, text: async () => body } : { ok: false, status: 404, text: async () => '' };
   };
-  const yt = new YouTubeChat({ fetch, onEvent: (e) => events.push(e), onStatus: (s) => statuses.push(s.status) });
+  const details = [];
+  const yt = new YouTubeChat({ fetch, onEvent: (e) => events.push(e), onStatus: (s) => { statuses.push(s.status); details.push(s.detail); } });
 
   yt.start('@off');
   await new Promise((r) => setTimeout(r, 20));
@@ -143,10 +148,11 @@ test('YouTubeChat reports offline channels and skips the history batch', async (
   await new Promise((r) => setTimeout(r, 1200));
   yt.stop();
   assert.ok(statuses.includes('connected'));
+  assert.equal(details[statuses.indexOf('connected')], 'Mein & Stream');
   assert.ok(polls >= 2);
-  // the first poll (c0) is history and must not show up
-  assert.ok(!events.some((e) => e.id === 'c0-msg'));
-  assert.ok(events.some((e) => e.id === 'c1-msg'));
+  // from the history only the three newest recent messages show, marked as history
+  assert.deepEqual(events.filter((e) => e.history).map((e) => e.id), ['h2', 'h3', 'h4']);
+  assert.ok(events.some((e) => e.id === 'c1-msg' && !e.history));
 });
 
 test('TikTok chatParts places sticker emotes at their index', () => {

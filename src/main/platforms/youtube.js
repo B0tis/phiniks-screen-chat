@@ -11,6 +11,9 @@ const HEADERS = {
 };
 
 const OFFLINE_RETRY_MS = 60_000;
+// right after connecting, show this many recent messages so the overlay isn't empty in a quiet chat
+const HISTORY_COUNT = 3;
+const HISTORY_MAX_AGE_MS = 120_000;
 
 /**
  * Works out what the user typed.
@@ -100,7 +103,13 @@ function author(r) {
   };
 }
 
-const base = (r) => ({ type: 'message', platform: 'youtube', id: r.id, ...author(r) });
+const base = (r) => ({
+  type: 'message',
+  platform: 'youtube',
+  id: r.id,
+  ...author(r),
+  ...(r.timestampUsec ? { timestamp: Math.round(Number(r.timestampUsec) / 1000) } : {}),
+});
 
 /**
  * Turns the `actions` of a get_live_chat response into overlay events.
@@ -165,6 +174,14 @@ export function nextContinuation(liveChatContinuation) {
   return data?.continuation ? { token: data.continuation, timeoutMs: data.timeoutMs ?? 5000 } : null;
 }
 
+function decodeEntities(text) {
+  return text.replace(/&(#\d+|#x[\da-f]+|amp|lt|gt|quot|#39|apos);/gi, (m, e) => {
+    const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" }[e.toLowerCase()];
+    if (named) return named;
+    return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+  });
+}
+
 export function extractInitialData(html) {
   const m = html.match(/(?:window\["ytInitialData"\]|var ytInitialData)\s*=\s*(\{.+?\});\s*<\/script>/s);
   return m ? JSON.parse(m[1]) : null;
@@ -215,14 +232,16 @@ export class YouTubeChat {
     return res.text();
   }
 
-  /** Finds the running live stream of a channel, or null when the channel is offline. */
+  /** Finds the running live stream of a channel: { videoId, title }, or null when the channel is offline. */
   async findVideo(target) {
-    if (target.videoId) return target.videoId;
-    const html = await this.get(`https://www.youtube.com${target.path}/live`);
+    const url = target.videoId ? `https://www.youtube.com/watch?v=${target.videoId}` : `https://www.youtube.com${target.path}/live`;
+    const html = await this.get(url);
+    const title = decodeEntities(html.match(/<meta name="title" content="([^"]*)"/)?.[1] ?? '');
+    if (target.videoId) return { videoId: target.videoId, title };
     if (/"(?:status|errorCode)":"(?:ERROR|NOT_FOUND)"/.test(html) && !/"videoId"/.test(html)) throw new Error('not-found');
     const canonical = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
     if (!canonical || !/"isLiveNow":true/.test(html)) return null;
-    return canonical[1];
+    return { videoId: canonical[1], title };
   }
 
   async connect(run) {
@@ -233,13 +252,14 @@ export class YouTubeChat {
     }
     this.onStatus({ status: 'connecting' });
     try {
-      const videoId = await this.findVideo(target);
+      const video = await this.findVideo(target);
       if (!this.alive(run)) return;
-      if (!videoId) {
+      if (!video) {
         this.onStatus({ status: 'offline' });
         this.later(run, OFFLINE_RETRY_MS, () => this.connect(run));
         return;
       }
+      const { videoId, title } = video;
       const html = await this.get(`https://www.youtube.com/live_chat?is_popout=1&v=${videoId}`);
       if (!this.alive(run)) return;
       const key = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
@@ -255,7 +275,7 @@ export class YouTubeChat {
       const all = chat.header?.liveChatHeaderRenderer?.viewSelector?.sortFilterSubMenuRenderer?.subMenuItems?.[1];
       const token = all?.continuation?.reloadContinuationData?.continuation ?? nextContinuation(chat)?.token;
       if (!token) throw new Error('no-continuation');
-      this.onStatus({ status: 'connected', detail: videoId });
+      this.onStatus({ status: 'connected', detail: title || videoId });
       this.poll(run, { key, clientVersion, token, first: true, failures: 0 });
     } catch (err) {
       if (!this.alive(run)) return;
@@ -283,8 +303,16 @@ export class YouTubeChat {
         this.later(run, OFFLINE_RETRY_MS, () => this.connect(run));
         return;
       }
-      // the first answer replays recent history: skip it, show only new messages
-      if (!ctx.first) for (const ev of parseChatActions(lcc.actions)) this.onEvent(ev);
+      const events = parseChatActions(lcc.actions);
+      if (ctx.first) {
+        // the first answer replays the chat history: only show the last few recent
+        // messages, so a quiet chat still shows right away that the connection works
+        const now = Date.now();
+        const recent = events.filter((e) => e.type === 'message' && !e.event && e.timestamp && now - e.timestamp < HISTORY_MAX_AGE_MS);
+        for (const ev of recent.slice(-HISTORY_COUNT)) this.onEvent({ ...ev, history: true });
+      } else {
+        for (const ev of events) this.onEvent(ev);
+      }
       // YouTube suggests up to 10 s; poll faster so the overlay keeps up with the stream
       const wait = Math.min(Math.max(next.timeoutMs, 1000), 2500);
       this.later(run, wait, () => this.poll(run, { ...ctx, token: next.token, first: false, failures: 0 }));

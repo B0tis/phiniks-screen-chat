@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { normalizeSettings, DEFAULT_SETTINGS } from '../shared/defaults.js';
+import { computeSnapBounds, inferAnchor } from '../shared/geometry.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '..', '..');
@@ -81,23 +82,40 @@ function initialBounds() {
   return defaultBounds();
 }
 
-function snapBounds(anchor, displayId, margin = 24) {
-  const display = screen.getAllDisplays().find((d) => d.id === displayId)
-    ?? screen.getDisplayMatching(overlay.getBounds());
-  const w = display.workArea;
-  const { width, height } = overlay.getBounds();
-  const [v, h] = anchor.split('-');
-  const x = h === 'left' ? w.x + margin : h === 'right' ? w.x + w.width - width - margin : w.x + Math.round((w.width - width) / 2);
-  const y = v === 'top' ? w.y + margin : v === 'bottom' ? w.y + w.height - height - margin : w.y + Math.round((w.height - height) / 2);
-  return { x, y, width, height, displayId: display.id };
+function snapBounds(anchor, displayId, margin = 24, options = {}) {
+  const current = overlay.getBounds();
+  const display = screen.getAllDisplays().find((d) => d.id === Number(displayId))
+    ?? screen.getDisplayMatching(current);
+  return computeSnapBounds(display.workArea, current, anchor, margin, options);
 }
 
-function rememberBounds() {
+let programmaticMoveUntil = 0;
+
+/** Moves the overlay from code (docking, size fields). Such moves don't re-infer the anchor. */
+function placeOverlay(bounds) {
+  programmaticMoveUntil = Date.now() + 600;
+  overlay.setBounds(bounds);
+}
+
+/**
+ * Stores the overlay bounds. With `infer`, the chat alignment follows where the
+ * user put the window (left third -> messages on the left, and so on).
+ */
+function rememberBounds({ infer = false } = {}) {
   if (!overlay || overlay.isDestroyed()) return;
-  settings.window.bounds = overlay.getBounds();
-  settings.window.displayId = screen.getDisplayMatching(settings.window.bounds).id;
+  const bounds = overlay.getBounds();
+  const display = screen.getDisplayMatching(bounds);
+  settings.window.bounds = bounds;
+  settings.window.displayId = display.id;
+  let anchorChanged = false;
+  if (infer) {
+    const anchor = inferAnchor(bounds, display.workArea);
+    anchorChanged = anchor !== settings.layout.anchor;
+    settings.layout.anchor = anchor;
+  }
   saveSettingsSoon();
-  if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('settings', settings);
+  if (anchorChanged) broadcast('settings', settings);
+  else if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('settings', settings);
 }
 
 // ------------------------------------------------------------ windows
@@ -126,17 +144,23 @@ function createOverlay() {
     },
   });
   overlay.setMenu(null);
+  settings.window.bounds = overlay.getBounds();
   applyWindowFlags();
   overlay.loadFile(path.join(ROOT, 'src', 'overlay', 'overlay.html'));
-  overlay.once('ready-to-show', () => overlay.showInactive());
+  overlay.once('ready-to-show', () => {
+    overlay.showInactive();
+    broadcast('visible-state', true);
+    updateTray();
+  });
 
   let boundsTimer = null;
-  const onBounds = () => {
+  const onBounds = (event) => {
+    const byUser = event === 'moved' && Date.now() > programmaticMoveUntil;
     clearTimeout(boundsTimer);
-    boundsTimer = setTimeout(rememberBounds, 250);
+    boundsTimer = setTimeout(() => rememberBounds({ infer: byUser }), 250);
   };
-  overlay.on('moved', onBounds);
-  overlay.on('resized', onBounds);
+  overlay.on('moved', () => onBounds('moved'));
+  overlay.on('resized', () => onBounds('resized'));
   overlay.on('closed', () => { overlay = null; });
 }
 
@@ -148,12 +172,11 @@ function openSettings() {
     return;
   }
   settingsWin = new BrowserWindow({
-    width: 1040,
-    height: 780,
-    minWidth: 760,
-    minHeight: 560,
+    ...settingsBounds(),
+    minWidth: 900,
+    minHeight: 600,
     title: 'Twitch Screen Chat – Einstellungen',
-    backgroundColor: '#0e0e10',
+    backgroundColor: '#1b1a22',
     icon: ICON,
     autoHideMenuBar: true,
     webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true },
@@ -164,7 +187,44 @@ function openSettings() {
     if (/^https:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  settingsWin.on('closed', () => { settingsWin = null; });
+  // Ctrl + Plus / Minus / 0 zoom (the removed menu would normally provide this)
+  settingsWin.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !input.control) return;
+    const wc = settingsWin.webContents;
+    if (input.key === '+' || input.key === '=') wc.setZoomLevel(Math.min(4, wc.getZoomLevel() + 0.5));
+    else if (input.key === '-') wc.setZoomLevel(Math.max(-2, wc.getZoomLevel() - 0.5));
+    else if (input.key === '0') wc.setZoomLevel(0);
+    else return;
+    event.preventDefault();
+  });
+  settingsWin.on('closed', () => {
+    settingsWin = null;
+    if (!settings.window.trayHintShown && tray) {
+      settings.window.trayHintShown = true;
+      saveSettingsSoon();
+      tray.displayBalloon({
+        title: 'Twitch Screen Chat läuft weiter',
+        content: 'Das Overlay bleibt aktiv. Über das Symbol im Infobereich öffnest du die Einstellungen wieder oder beendest die App.',
+        iconType: 'info',
+      });
+    }
+  });
+}
+
+/**
+ * Size and position for the settings window: as large as comfortable, placed on
+ * the side of the screen away from the overlay so the overlay never covers it.
+ */
+function settingsBounds() {
+  const ob = overlay?.getBounds() ?? defaultBounds();
+  const wa = screen.getDisplayMatching(ob).workArea;
+  const gap = 16;
+  const overlayOnLeft = ob.x + ob.width / 2 < wa.x + wa.width / 2;
+  const free = overlayOnLeft ? wa.x + wa.width - (ob.x + ob.width) - 2 * gap : ob.x - wa.x - 2 * gap;
+  const width = Math.max(900, Math.min(1320, free >= 900 ? free : wa.width - 2 * gap));
+  const height = Math.max(600, Math.min(860, wa.height - 2 * gap));
+  const x = overlayOnLeft ? wa.x + wa.width - width - gap : wa.x + gap;
+  return { width, height, x, y: wa.y + Math.round((wa.height - height) / 2) };
 }
 
 function applyWindowFlags() {
@@ -177,7 +237,10 @@ function setLocked(value) {
   locked = value;
   applyWindowFlags();
   if (overlay && !overlay.isDestroyed()) {
-    if (!locked && !overlay.isVisible()) overlay.showInactive();
+    if (!locked && !overlay.isVisible()) {
+      overlay.showInactive();
+      broadcast('visible-state', true);
+    }
     overlay.webContents.send('lock-state', locked);
   }
   broadcast('lock-state', locked);
@@ -188,6 +251,7 @@ function toggleVisible() {
   if (!overlay) return;
   if (overlay.isVisible()) overlay.hide();
   else overlay.showInactive();
+  broadcast('visible-state', overlay.isVisible());
   updateTray();
 }
 
@@ -219,7 +283,7 @@ function updateTray() {
     { label: locked ? 'Overlay entsperren (bearbeiten)' : 'Overlay sperren', click: () => setLocked(!locked) },
     { label: visible ? 'Overlay ausblenden' : 'Overlay einblenden', click: toggleVisible },
     { label: 'Testnachricht senden', click: () => overlay?.webContents.send('test-message', 'random') },
-    { label: 'Position zurücksetzen', click: () => { overlay?.setBounds(defaultBounds()); rememberBounds(); } },
+    { label: 'Position zurücksetzen', click: () => { if (overlay) { placeOverlay(defaultBounds()); rememberBounds(); } } },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
   ]));
@@ -234,7 +298,8 @@ function createTray() {
 
 // ------------------------------------------------------------ IPC
 
-ipcMain.handle('state:get', () => ({ settings, locked, status: lastStatus }));
+ipcMain.handle('state:get', () => ({ settings, locked, status: lastStatus, visible: overlay?.isVisible() ?? true }));
+ipcMain.on('overlay:toggle-visible', toggleVisible);
 
 ipcMain.handle('settings:set', (_e, incoming) => {
   const keepBounds = settings.window.bounds;
@@ -269,13 +334,15 @@ ipcMain.handle('displays:get', () => {
     id: d.id,
     label: `Bildschirm ${i + 1}${d.id === primary ? ' (Haupt)' : ''} – ${d.size.width}×${d.size.height}`,
     current: d.id === current,
+    primary: d.id === primary,
+    bounds: d.bounds,
+    workArea: d.workArea,
   }));
 });
 
-ipcMain.handle('overlay:snap', (_e, { anchor, displayId, margin }) => {
+ipcMain.handle('overlay:snap', (_e, { anchor, displayId, margin, horizontalOnly = false, verticalOnly = false }) => {
   if (!overlay) return null;
-  const b = snapBounds(anchor, displayId, margin);
-  overlay.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
+  placeOverlay(snapBounds(anchor, displayId, margin, { horizontalOnly, verticalOnly }));
   rememberBounds();
   return overlay.getBounds();
 });
@@ -289,15 +356,15 @@ ipcMain.handle('overlay:set-bounds', (_e, b) => {
     width: Number.isFinite(b.width) ? Math.max(220, Math.round(b.width)) : cur.width,
     height: Number.isFinite(b.height) ? Math.max(160, Math.round(b.height)) : cur.height,
   };
-  overlay.setBounds(next);
-  rememberBounds();
+  placeOverlay(next);
+  rememberBounds({ infer: !!b.infer });
   return overlay.getBounds();
 });
 
 ipcMain.on('overlay:resize', (_e, { width, height }) => {
   if (!overlay) return;
   const { x, y } = overlay.getBounds();
-  overlay.setBounds({ x, y, width: Math.max(220, Math.round(width)), height: Math.max(160, Math.round(height)) });
+  placeOverlay({ x, y, width: Math.max(220, Math.round(width)), height: Math.max(160, Math.round(height)) });
 });
 ipcMain.on('overlay:commit-bounds', rememberBounds);
 ipcMain.on('overlay:set-locked', (_e, value) => setLocked(!!value));

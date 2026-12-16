@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS = {
   layout: {
     mode: 'bubble', // 'bubble' | 'list'
     anchor: 'bottom-left',
-    stackDirection: 'auto', // 'auto' | 'newest-bottom' | 'newest-top'
+    stackDirection: 'newest-bottom', // 'newest-bottom' | 'newest-top'
     paddingX: 16,
     paddingY: 16,
     maxWidth: 420,
@@ -92,12 +92,15 @@ export const DEFAULT_SETTINGS = {
     botNames: ['nightbot', 'streamelements', 'moobot', 'streamlabs', 'fossabot', 'sery_bot', 'wizebot', 'botrixoficial'],
     ignoredUsers: [],
     showEvents: true,
+    showEmoteChanges: true,
   },
   window: {
     clickThrough: true,
     alwaysOnTop: true,
     hotkeyLock: 'CommandOrControl+Shift+L',
     hotkeyVisible: 'CommandOrControl+Shift+H',
+    snapMargin: 24,
+    trayHintShown: false,
     bounds: null, // { x, y, width, height }
     displayId: null,
   },
@@ -135,8 +138,23 @@ export function mergeSettings(base, source) {
   return out;
 }
 
+/** Allowed values for string settings that act as enums. Invalid or outdated values fall back to the default. */
+const ENUMS = {
+  'layout.mode': ['bubble', 'list'],
+  'layout.anchor': ANCHORS,
+  'layout.stackDirection': ['newest-bottom', 'newest-top'],
+  'timing.animation': ['slide', 'pop', 'fade', 'none'],
+  'appearance.textShadow': ['none', 'soft', 'outline'],
+  'appearance.nameColorMode': ['twitch', 'custom'],
+};
+
 export function normalizeSettings(raw) {
-  return mergeSettings(DEFAULT_SETTINGS, raw ?? {});
+  const settings = mergeSettings(DEFAULT_SETTINGS, raw ?? {});
+  for (const [path, allowed] of Object.entries(ENUMS)) {
+    const [group, key] = path.split('.');
+    if (!allowed.includes(settings[group][key])) settings[group][key] = DEFAULT_SETTINGS[group][key];
+  }
+  return settings;
 }
 
 /** Reads `a.b.c` from an object. */

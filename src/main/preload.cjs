@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('tsc', {
   onClear: on('clear'),
   onStatus: on('status'),
   onHotkeyError: on('hotkey-error'),
+  onVisibleState: on('visible-state'),
 
   reportStatus: (status) => ipcRenderer.send('status:report', status),
   openSettings: () => ipcRenderer.send('settings:open'),
@@ -29,4 +30,5 @@ contextBridge.exposeInMainWorld('tsc', {
   commitBounds: () => ipcRenderer.send('overlay:commit-bounds'),
   sendTestMessage: (kind) => ipcRenderer.send('overlay:test', kind),
   clearChat: () => ipcRenderer.send('overlay:clear'),
+  toggleVisible: () => ipcRenderer.send('overlay:toggle-visible'),
 });

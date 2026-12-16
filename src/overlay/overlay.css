@@ -261,3 +261,34 @@ body.has-messages #edit-hint { display: none; }
 }
 
 body.editing #chat { padding-top: max(var(--pad-y), 40px); }
+
+/* ---------- preview mode (embedded in the settings window) ---------- */
+body.preview {
+  /* a quiet stand-in for a game scene, so transparency and contrast can be judged */
+  background:
+    radial-gradient(120% 60% at 70% 105%, #2b4a33 0 45%, transparent 46%),
+    radial-gradient(90% 50% at 15% 100%, #375b3c 0 50%, transparent 51%),
+    radial-gradient(40% 25% at 78% 22%, rgba(255, 214, 160, 0.55), transparent 70%),
+    linear-gradient(180deg, #4d6a9c 0%, #8e8fb5 45%, #d9a98a 75%, #c98b6b 100%);
+}
+body.preview[data-scene='bright'] {
+  background:
+    radial-gradient(70% 40% at 25% 18%, #fffdf2, transparent 70%),
+    radial-gradient(120% 55% at 70% 105%, #9fd38a 0 45%, transparent 46%),
+    linear-gradient(180deg, #bfe3ff 0%, #e9f5ff 55%, #f4efe0 100%);
+}
+body.preview[data-scene='night'] {
+  background:
+    radial-gradient(18% 12% at 80% 20%, rgba(220, 230, 255, 0.5), transparent 70%),
+    radial-gradient(120% 60% at 70% 105%, #0c1410 0 45%, transparent 46%),
+    linear-gradient(180deg, #05060c 0%, #10152a 60%, #1b2138 100%);
+}
+body.preview[data-scene='busy'] {
+  background:
+    radial-gradient(30% 30% at 20% 30%, #ff3d6e, transparent 70%),
+    radial-gradient(35% 35% at 75% 40%, #ffd23d, transparent 70%),
+    radial-gradient(40% 30% at 45% 85%, #2fd4ff, transparent 70%),
+    repeating-linear-gradient(45deg, #2a7a3a 0 14px, #f2f2f2 14px 28px);
+}
+/* the settings preview is small: show the chat scaled down so several roles fit */
+body.preview #chat { zoom: 0.64; }

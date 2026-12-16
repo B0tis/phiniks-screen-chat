@@ -53,6 +53,7 @@ npm start
 | Overlay ein- oder ausblenden | `Strg+Shift+H` oder Tray-Menü |
 | Verschieben | Entsperren, dann an der oberen Leiste ziehen |
 | Größe ändern | Entsperren, dann am Griff unten rechts ziehen |
+| Chat links, mittig oder rechts | Einstellungen, Bereich „Allgemein“, Schalter „Seite des Chats“ |
 | An Bildschirmecke andocken | Einstellungen, Bereich „Position & Layout“ |
 | Einstellungen öffnen | Klick auf das Tray-Symbol |
 

@@ -2,283 +2,558 @@
 <html lang="de">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
-  <title>Twitch Screen Chat – Einstellungen</title>
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data: https:; connect-src https://api.ivr.fi; frame-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Einstellungen – Twitch Screen Chat</title>
   <link rel="stylesheet" href="settings.css" />
 </head>
 <body>
-  <nav id="nav">
-    <div class="brand"><span class="logo"></span><div><strong>Twitch Screen Chat</strong><small>Overlay-Einstellungen</small></div></div>
-    <a href="#general" class="active">Allgemein</a>
-    <a href="#position">Position &amp; Layout</a>
-    <a href="#timing">Anzeige &amp; Timing</a>
-    <a href="#appearance">Farben &amp; Schrift</a>
-    <a href="#roles">Rollen (Mod, VIP …)</a>
-    <a href="#emotes">Emotes (7TV, BTTV, FFZ)</a>
-    <a href="#filters">Filter</a>
-    <a href="#window">Fenster &amp; Hotkeys</a>
-    <div class="nav-footer">
-      <div class="status"><span class="dot" id="status-dot"></span><span id="status-text">Nicht verbunden</span></div>
-      <button type="button" id="btn-lock" class="primary wide">Overlay entsperren</button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-start" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/></symbol>
+    <symbol id="i-position" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="13" y="10" width="5" height="4" rx="1"/></symbol>
+    <symbol id="i-look" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6 1-2.5 2.5-2.5H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></symbol>
+    <symbol id="i-roles" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-emotes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M8 10l4 4 4-4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ============================================================ SIDEBAR -->
+  <aside class="sidebar" aria-label="Bereiche und Overlay-Status">
+    <div class="brand">
+      <img src="../../assets/icon.png" alt="" class="brand-icon" />
+      <div>
+        <p class="brand-name">Twitch Screen Chat</p>
+        <p class="brand-sub">Einstellungen</p>
+      </div>
     </div>
-  </nav>
 
-  <main id="content">
-    <!-- ================================================= ALLGEMEIN -->
-    <section id="general">
-      <h2>Allgemein</h2>
-      <div class="card">
-        <label class="field">
-          <span>Twitch-Kanal</span>
-          <div class="row">
-            <input type="text" id="channel-input" placeholder="z. B. papaplatte oder twitch.tv/papaplatte" spellcheck="false" />
-            <button type="button" id="btn-connect" class="primary">Verbinden</button>
+    <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="Bereiche" id="tabs">
+      <button type="button" role="tab" id="tab-start" aria-controls="panel-start" aria-selected="true"><svg class="icon"><use href="#i-start"/></svg>Start</button>
+      <button type="button" role="tab" id="tab-position" aria-controls="panel-position" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-position"/></svg>Position</button>
+      <button type="button" role="tab" id="tab-look" aria-controls="panel-look" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-look"/></svg>Aussehen</button>
+      <button type="button" role="tab" id="tab-roles" aria-controls="panel-roles" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-roles"/></svg>Rollen</button>
+      <button type="button" role="tab" id="tab-emotes" aria-controls="panel-emotes" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-emotes"/></svg>Emotes und Filter</button>
+      <button type="button" role="tab" id="tab-window" aria-controls="panel-window" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-window"/></svg>Fenster und Tasten</button>
+    </div>
+
+    <section class="overlay-state" aria-labelledby="state-title">
+      <h2 class="state-title" id="state-title">Overlay</h2>
+      <p class="state-line"><span class="dot" id="side-dot"></span><span id="side-status" role="status">Noch nicht verbunden</span></p>
+      <p class="state-line state-visibility">
+        <span id="visibility-text">Sichtbar</span>
+        <button type="button" class="btn btn-small btn-ghost" id="btn-visibility">Ausblenden</button>
+      </p>
+      <p class="state-line state-hint" id="lock-hint"></p>
+      <button type="button" class="btn btn-block" id="btn-lock" aria-describedby="lock-hint lock-hotkey"></button>
+      <p class="state-hotkey" id="lock-hotkey"></p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ CONTENT -->
+  <main class="content" id="content">
+    <header class="content-head">
+      <h1 id="panel-title">Start</h1>
+      <p id="save-state" class="save-state" aria-live="off"></p>
+    </header>
+    <div class="toast-host"><div class="toast" id="toast">
+      <span id="toast-text" role="status"></span>
+      <button type="button" class="btn btn-small" id="toast-action">Rückgängig</button>
+      <button type="button" class="icon-btn" id="toast-close" aria-label="Hinweis schließen"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div></div>
+
+    <!-- ------------------------------------------------------- START -->
+    <section class="panel" role="tabpanel" id="panel-start" aria-labelledby="tab-start">
+      <p class="lead">Verbinde deinen Kanal und wähle einen Stil. Alles Weitere kannst du später feiner einstellen.</p>
+      <div class="group">
+        <h2 class="group-title">Kanal</h2>
+        <div class="channel-form">
+          <label for="channel-input" class="visually-hidden">Twitch-Kanal</label>
+          <input type="text" id="channel-input" placeholder="Kanalname oder twitch.tv-Link" spellcheck="false" autocomplete="off" aria-describedby="channel-error channel-pending channel-hint" />
+          <button type="button" class="btn btn-primary" id="btn-connect">Verbinden</button>
+        </div>
+        <p class="field-error" id="channel-error" role="alert" hidden></p>
+        <p class="field-pending" id="channel-pending" hidden>Noch nicht übernommen. Drücke Enter oder klicke auf „Verbinden“.</p>
+        <div class="channel-card" id="channel-card" hidden>
+          <img class="avatar" id="channel-avatar" alt="" />
+          <div class="channel-text">
+            <p class="channel-name" id="channel-name"></p>
+            <p class="channel-status"><span class="dot" id="status-dot"></span><span id="status-text"></span></p>
           </div>
-          <small>Der Chat wird anonym gelesen. Ein Login ist nicht nötig.</small>
-        </label>
-        <label class="field">
-          <span>Darstellungsart</span>
-          <select data-key="layout.mode">
-            <option value="bubble">Sprechblasen</option>
-            <option value="list">Klassische Chat-Liste</option>
-          </select>
-        </label>
-      </div>
-      <div class="card">
-        <h3>Vorschau</h3>
-        <p class="muted">Schickt Testnachrichten ins Overlay. So kannst du Farben und Rollen auch ohne Live-Chat einstellen.</p>
-        <div class="button-row" id="test-buttons">
-          <button type="button" data-test="viewer">Zuschauer</button>
-          <button type="button" data-test="subscriber">Abonnent</button>
-          <button type="button" data-test="vip">VIP</button>
-          <button type="button" data-test="moderator">Moderator</button>
-          <button type="button" data-test="broadcaster">Streamer</button>
-          <button type="button" data-test="firstMessage">Erste Nachricht</button>
-          <button type="button" id="btn-burst">5 zufällige</button>
-          <button type="button" id="btn-clear" class="ghost">Chat leeren</button>
         </div>
+        <p class="hint" id="channel-hint">Der Chat wird anonym mitgelesen. Du musst dich nicht anmelden.</p>
       </div>
-    </section>
 
-    <!-- ================================================= POSITION -->
-    <section id="position">
-      <h2>Position &amp; Layout</h2>
-      <div class="card">
-        <h3>Wo soll der Chat erscheinen?</h3>
-        <p class="muted">Ein Klick legt fest, in welcher Ecke sich die Nachrichten stapeln. Mit „Fenster mitbewegen“ springt das Overlay auch an diese Stelle des Bildschirms.</p>
-        <div class="position-picker">
-          <div class="anchor-grid" id="anchor-grid"></div>
-          <div class="stack">
-            <label class="field"><span>Bildschirm</span><select id="display-select"></select></label>
-            <label class="check"><input type="checkbox" id="move-window" checked /> Fenster mitbewegen</label>
-            <label class="field"><span>Abstand zum Bildschirmrand <output id="snap-margin-out">24</output> px</span>
-              <input type="range" id="snap-margin" min="0" max="200" value="24" /></label>
+      <aside class="callout" aria-labelledby="callout-title">
+        <svg class="icon"><use href="#i-info"/></svg>
+        <div>
+          <p class="callout-title" id="callout-title">Spiel im Fenster oder randlos starten</p>
+          <p class="hint">Über Spielen im exklusiven Vollbild kann Windows kein Overlay anzeigen. Stelle im Spiel „Randloses Fenster“ oder „Fenstermodus“ ein.</p>
+        </div>
+      </aside>
+
+      <div class="group">
+        <h2 class="group-title">Stil</h2>
+        <p class="hint group-hint">Ein Klick setzt Farben und Form der Blasen. Rollen wie Mods und VIPs behalten ihre eigenen Farben.</p>
+        <div class="presets" data-presets role="list"></div>
+      </div>
+
+      <div class="group">
+        <h2 class="group-title">Anzeige</h2>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-side">Seite</p><p class="hint">Schiebt das Overlay an den linken oder rechten Bildschirmrand oder in die Mitte.</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-side" data-side-picker>
+              <label><input type="radio" name="side-start" value="left" /><span>Links</span></label>
+              <label><input type="radio" name="side-start" value="center" /><span>Mitte</span></label>
+              <label><input type="radio" name="side-start" value="right" /><span>Rechts</span></label>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="card">
-        <h3>Fenstergröße und -position</h3>
-        <p class="muted">Im entsperrten Zustand kannst du das Overlay auch mit der Maus ziehen und unten rechts vergrößern.</p>
-        <div class="grid4">
-          <label class="field"><span>X</span><input type="number" id="bounds-x" /></label>
-          <label class="field"><span>Y</span><input type="number" id="bounds-y" /></label>
-          <label class="field"><span>Breite</span><input type="number" id="bounds-w" min="220" /></label>
-          <label class="field"><span>Höhe</span><input type="number" id="bounds-h" min="160" /></label>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-mode">Darstellung</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-mode">
+              <label><input type="radio" name="mode" value="bubble" data-key="layout.mode" /><span>Sprechblasen</span></label>
+              <label><input type="radio" name="mode" value="list" data-key="layout.mode" /><span>Chat-Liste</span></label>
+            </div>
+          </div>
         </div>
-        <button type="button" id="btn-apply-bounds">Übernehmen</button>
-      </div>
-      <div class="card">
-        <h3>Layout</h3>
-        <div class="grid2">
-          <label class="field"><span>Reihenfolge</span>
-            <select data-key="layout.stackDirection">
-              <option value="auto">Automatisch (neueste am Rand)</option>
-              <option value="newest-bottom">Neueste unten</option>
-              <option value="newest-top">Neueste oben</option>
-            </select></label>
-          <label class="field"><span>Max. sichtbare Nachrichten <output data-for="layout.maxMessages"></output></span>
-            <input type="range" data-key="layout.maxMessages" min="1" max="30" /></label>
-          <label class="field"><span>Max. Breite einer Nachricht <output data-for="layout.maxWidth"></output> px</span>
-            <input type="range" data-key="layout.maxWidth" min="160" max="1200" step="10" /></label>
-          <label class="field"><span>Abstand zwischen Nachrichten <output data-for="layout.gap"></output> px</span>
-            <input type="range" data-key="layout.gap" min="0" max="40" /></label>
-          <label class="field"><span>Innenabstand horizontal <output data-for="layout.paddingX"></output> px</span>
-            <input type="range" data-key="layout.paddingX" min="0" max="200" /></label>
-          <label class="field"><span>Innenabstand vertikal <output data-for="layout.paddingY"></output> px</span>
-            <input type="range" data-key="layout.paddingY" min="0" max="200" /></label>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-autohide">Nachrichten ausblenden</label><p class="hint">Aus: Nachrichten bleiben stehen, bis neue sie verdrängen.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-autohide" data-key="timing.autoHide" /></div>
+        </div>
+        <div class="row sub" data-depends="timing.autoHide" data-depends-reason="Erst „Nachrichten ausblenden“ einschalten.">
+          <div class="row-text"><label class="row-label" for="f-seconds">Sichtbar für</label></div>
+          <div class="row-control ctl"><input type="range" id="f-seconds" data-key="timing.displaySeconds" min="1" max="60" step="0.5" /><output data-for="timing.displaySeconds" data-unit=" s"></output></div>
         </div>
       </div>
+
     </section>
 
-    <!-- ================================================= TIMING -->
-    <section id="timing">
-      <h2>Anzeige &amp; Timing</h2>
-      <div class="card">
-        <label class="check"><input type="checkbox" data-key="timing.autoHide" /> Nachrichten automatisch ausblenden</label>
-        <label class="field"><span>Anzeigedauer <output data-for="timing.displaySeconds"></output> s</span>
-          <input type="range" data-key="timing.displaySeconds" min="1" max="60" step="0.5" />
-          <small>Rollen können einen eigenen Faktor haben, z. B. bleiben Mod-Nachrichten 1,5× so lange.</small></label>
-        <label class="field"><span>Animation</span>
-          <select data-key="timing.animation">
-            <option value="slide">Hereingleiten</option>
-            <option value="pop">Aufploppen</option>
-            <option value="fade">Einblenden</option>
-            <option value="none">Keine</option>
-          </select></label>
+    <!-- ------------------------------------------------------- POSITION -->
+    <section class="panel" role="tabpanel" id="panel-position" aria-labelledby="tab-position" hidden>
+      <p class="lead">Lege fest, wo das Overlay liegt und wie groß es ist. Die Karte rechts zeigt das Ergebnis, du kannst dort auch klicken oder das Chat-Feld ziehen.</p>
+      <div class="group">
+        <h2 class="group-title">Platzierung</h2>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-side2">Seite</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-side2" data-side-picker>
+              <label><input type="radio" name="side-pos" value="left" /><span>Links</span></label>
+              <label><input type="radio" name="side-pos" value="center" /><span>Mitte</span></label>
+              <label><input type="radio" name="side-pos" value="right" /><span>Rechts</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-vside">Oben oder unten</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-vside" id="vside-picker">
+              <label><input type="radio" name="vside" value="top" /><span>Oben</span></label>
+              <label><input type="radio" name="vside" value="middle" /><span>Mitte</span></label>
+              <label><input type="radio" name="vside" value="bottom" /><span>Unten</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-win-w">Breite des Overlays</label></div>
+          <div class="row-control ctl"><input type="range" id="f-win-w" min="220" max="1400" step="10" /><output id="out-win-w"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-win-h">Höhe des Overlays</label><p class="hint">Passen nicht alle Nachrichten hinein, verschwinden die ältesten zuerst.</p></div>
+          <div class="row-control ctl"><input type="range" id="f-win-h" min="160" max="1400" step="10" /><output id="out-win-h"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-margin">Abstand zum Bildschirmrand</label><p class="hint">Gilt, wenn du über Seite, Oben oder unten oder die Karte andockst.</p></div>
+          <div class="row-control ctl"><input type="range" id="f-margin" data-key="window.snapMargin" min="0" max="200" /><output data-for="window.snapMargin" data-unit=" px"></output></div>
+        </div>
       </div>
+
+      <div class="group" data-reset-group>
+        <h2 class="group-title">Nachrichten im Overlay</h2>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-order">Neue Nachrichten erscheinen</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-order">
+              <label><input type="radio" name="order" value="newest-bottom" data-key="layout.stackDirection" /><span>Unten</span></label>
+              <label><input type="radio" name="order" value="newest-top" data-key="layout.stackDirection" /><span>Oben</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-max">Höchstens sichtbar</label></div>
+          <div class="row-control ctl"><input type="range" id="f-max" data-key="layout.maxMessages" min="1" max="30" /><output data-for="layout.maxMessages"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-width">Breite einer Nachricht</label><p class="hint">Höchstens so breit wie das Overlay.</p></div>
+          <div class="row-control ctl"><input type="range" id="f-width" data-key="layout.maxWidth" min="160" max="1200" step="10" /><output data-for="layout.maxWidth" data-unit=" px"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-gap">Abstand zwischen Nachrichten</label></div>
+          <div class="row-control ctl"><input type="range" id="f-gap" data-key="layout.gap" min="0" max="40" /><output data-for="layout.gap" data-unit=" px"></output></div>
+        </div>
+      </div>
+
+      <details class="group disclosure" data-reset-group>
+        <summary><h2 class="summary-title">Innenabstand des Overlays</h2><svg class="icon chevron"><use href="#i-chevron"/></svg></summary>
+        <p class="hint">Freiraum zwischen dem Rand des Overlays und den Nachrichten. Meist reicht der Abstand zum Bildschirmrand.</p>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-padx">Links und rechts</label></div>
+          <div class="row-control ctl"><input type="range" id="f-padx" data-key="layout.paddingX" min="0" max="200" /><output data-for="layout.paddingX" data-unit=" px"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-pady">Oben und unten</label></div>
+          <div class="row-control ctl"><input type="range" id="f-pady" data-key="layout.paddingY" min="0" max="200" /><output data-for="layout.paddingY" data-unit=" px"></output></div>
+        </div>
+      </details>
+
+      <details class="group disclosure">
+        <summary><h2 class="summary-title">Fenster pixelgenau setzen</h2><svg class="icon chevron"><use href="#i-chevron"/></svg></summary>
+        <p class="hint">Koordinaten beziehen sich auf den gesamten Desktop. Leere Felder bleiben unverändert.</p>
+        <div class="bounds-grid">
+          <label>X-Position (px)<input type="number" id="bounds-x" /></label>
+          <label>Y-Position (px)<input type="number" id="bounds-y" /></label>
+          <label>Breite (px)<input type="number" id="bounds-w" min="220" /></label>
+          <label>Höhe (px)<input type="number" id="bounds-h" min="160" /></label>
+        </div>
+        <button type="button" class="btn" id="btn-apply-bounds">Position übernehmen</button>
+      </details>
     </section>
 
-    <!-- ================================================= APPEARANCE -->
-    <section id="appearance">
-      <h2>Farben &amp; Schrift</h2>
-      <div class="card">
-        <h3>Schrift</h3>
-        <div class="grid2">
-          <label class="field"><span>Schriftart</span>
-            <input type="text" data-key="appearance.fontFamily" list="font-list" />
+    <!-- ------------------------------------------------------- LOOK -->
+    <section class="panel" role="tabpanel" id="panel-look" aria-labelledby="tab-look" hidden>
+      <p class="lead">Starte mit einem Stil und passe danach Blase, Text und Namen an.</p>
+      <div class="group">
+        <h2 class="group-title">Stil</h2>
+        <div class="presets" data-presets role="list"></div>
+      </div>
+
+      <div class="group" data-reset-group>
+        <h2 class="group-title">Blase</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-bg">Hintergrund</label><p class="hint">Farbe und Deckkraft.</p></div>
+          <div class="row-control ctl"><input type="color" id="f-bg" data-key="appearance.backgroundColor" /><input type="range" aria-label="Deckkraft des Hintergrunds" data-key="appearance.backgroundOpacity" min="0" max="1" step="0.05" /><output data-for="appearance.backgroundOpacity" data-percent></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-border">Rand</label><p class="hint">Farbe und Deckkraft.</p></div>
+          <div class="row-control ctl"><input type="color" id="f-border" data-key="appearance.borderColor" /><input type="range" aria-label="Deckkraft des Rands" data-key="appearance.borderOpacity" min="0" max="1" step="0.05" /><output data-for="appearance.borderOpacity" data-percent></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-bw">Randstärke</label></div>
+          <div class="row-control ctl"><input type="range" id="f-bw" data-key="appearance.borderWidth" min="0" max="6" /><output data-for="appearance.borderWidth" data-unit=" px"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-radius">Ecken</label></div>
+          <div class="row-control ctl"><input type="range" id="f-radius" data-key="appearance.borderRadius" min="0" max="32" /><output data-for="appearance.borderRadius" data-unit=" px"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-tail">Spitze an der Blase</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-tail" data-key="appearance.showTail" /></div>
+        </div>
+      </div>
+
+      <div class="group" data-reset-group>
+        <h2 class="group-title">Text</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-font">Schriftart</label><p class="hint">Jede auf dem PC installierte Schrift. Das Feld zeigt sie direkt an.</p></div>
+          <div class="row-control"><input type="text" id="f-font" data-key="appearance.fontFamily" list="font-list" />
             <datalist id="font-list">
-              <option value="Segoe UI"></option><option value="Inter"></option><option value="Roboto"></option>
+              <option value="Segoe UI"></option><option value="Segoe UI Variable Display"></option><option value="Bahnschrift"></option>
               <option value="Arial"></option><option value="Verdana"></option><option value="Trebuchet MS"></option>
               <option value="Comic Sans MS"></option><option value="Consolas"></option><option value="Impact"></option>
-            </datalist></label>
-          <label class="field"><span>Schriftstärke</span>
-            <select data-key="appearance.fontWeight" data-type="number">
-              <option value="400">Normal</option><option value="500">Mittel</option>
-              <option value="600">Halbfett</option><option value="700">Fett</option><option value="800">Extra fett</option>
-            </select></label>
-          <label class="field"><span>Schriftgröße <output data-for="appearance.fontSize"></output> px</span>
-            <input type="range" data-key="appearance.fontSize" min="10" max="48" /></label>
-          <label class="field"><span>Emote-Größe <output data-for="appearance.emoteSize"></output> px</span>
-            <input type="range" data-key="appearance.emoteSize" min="16" max="96" /></label>
-          <label class="field"><span>Textschatten</span>
-            <select data-key="appearance.textShadow">
-              <option value="soft">Weicher Schatten</option><option value="outline">Kontur</option><option value="none">Kein Schatten</option>
-            </select></label>
-          <label class="field"><span>Textfarbe</span><input type="color" data-key="appearance.textColor" /></label>
+            </datalist></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-size">Schriftgröße</label></div>
+          <div class="row-control ctl"><input type="range" id="f-size" data-key="appearance.fontSize" min="10" max="48" /><output data-for="appearance.fontSize" data-unit=" px"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-weight">Schriftstärke</label></div>
+          <div class="row-control"><select id="f-weight" data-key="appearance.fontWeight" data-type="number">
+            <option value="400">Normal</option><option value="500">Mittel</option><option value="600">Halbfett</option><option value="700">Fett</option><option value="800">Extrafett</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-text">Textfarbe</label></div>
+          <div class="row-control ctl"><input type="color" id="f-text" data-key="appearance.textColor" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-shadow">Schatten</p><p class="hint">Eine Kontur hält Text auch auf hellen Spielszenen lesbar.</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-shadow">
+              <label><input type="radio" name="shadow" value="none" data-key="appearance.textShadow" /><span>Keiner</span></label>
+              <label><input type="radio" name="shadow" value="soft" data-key="appearance.textShadow" /><span>Weich</span></label>
+              <label><input type="radio" name="shadow" value="outline" data-key="appearance.textShadow" /><span>Kontur</span></label>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="card">
-        <h3>Blase / Hintergrund</h3>
-        <div class="grid2">
-          <label class="field"><span>Hintergrundfarbe</span><input type="color" data-key="appearance.backgroundColor" /></label>
-          <label class="field"><span>Deckkraft Hintergrund <output data-for="appearance.backgroundOpacity" data-percent></output></span>
-            <input type="range" data-key="appearance.backgroundOpacity" min="0" max="1" step="0.05" /></label>
-          <label class="field"><span>Rahmenfarbe</span><input type="color" data-key="appearance.borderColor" /></label>
-          <label class="field"><span>Deckkraft Rahmen <output data-for="appearance.borderOpacity" data-percent></output></span>
-            <input type="range" data-key="appearance.borderOpacity" min="0" max="1" step="0.05" /></label>
-          <label class="field"><span>Rahmenstärke <output data-for="appearance.borderWidth"></output> px</span>
-            <input type="range" data-key="appearance.borderWidth" min="0" max="6" /></label>
-          <label class="field"><span>Eckenradius <output data-for="appearance.borderRadius"></output> px</span>
-            <input type="range" data-key="appearance.borderRadius" min="0" max="32" /></label>
-        </div>
-        <div class="checks">
-          <label class="check"><input type="checkbox" data-key="appearance.showTail" /> Sprechblasen-Spitze anzeigen</label>
-          <label class="check"><input type="checkbox" data-key="appearance.nameOnSeparateLine" /> Name über der Nachricht (Sprechblasen)</label>
-          <label class="check"><input type="checkbox" data-key="appearance.bigEmoteOnly" /> Reine Emote-Nachrichten größer darstellen</label>
-          <label class="check"><input type="checkbox" data-key="appearance.showBadges" /> Badges anzeigen</label>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Namen</h3>
-        <div class="grid2">
-          <label class="field"><span>Namensfarbe</span>
-            <select data-key="appearance.nameColorMode">
-              <option value="twitch">Twitch-Farbe des Nutzers</option><option value="custom">Einheitliche Farbe</option>
-            </select></label>
-          <label class="field"><span>Einheitliche Farbe</span><input type="color" data-key="appearance.customNameColor" /></label>
-        </div>
-        <label class="check"><input type="checkbox" data-key="appearance.readableNames" /> Zu dunkle Namen automatisch aufhellen</label>
-      </div>
-    </section>
 
-    <!-- ================================================= ROLES -->
-    <section id="roles">
-      <h2>Rollen</h2>
-      <p class="muted">Jede Rolle kann eigene Farben, ein Label und eine längere Anzeigedauer bekommen. Hat jemand mehrere Rollen, gilt die oberste aktive Rolle in dieser Liste.</p>
-      <div id="role-cards"></div>
-    </section>
-
-    <!-- ================================================= EMOTES -->
-    <section id="emotes">
-      <h2>Emotes</h2>
-      <div class="card">
-        <h3>7TV</h3>
-        <label class="check"><input type="checkbox" data-key="emotes.sevenTv" /> 7TV-Emotes (global und Kanal)</label>
-        <label class="check"><input type="checkbox" data-key="emotes.sevenTvLiveUpdates" /> Neue oder entfernte Kanal-Emotes live übernehmen</label>
-        <label class="check"><input type="checkbox" data-key="emotes.sevenTvPaints" /> 7TV-Namens-Paints (Farbverläufe)</label>
-        <label class="check"><input type="checkbox" data-key="emotes.sevenTvBadges" /> 7TV-Badges</label>
+      <div class="group" data-reset-group>
+        <h2 class="group-title">Namen</h2>
+        <div class="row" data-depends-value="layout.mode=bubble" data-depends-reason="Gilt nur für Sprechblasen.">
+          <div class="row-text"><label class="row-label" for="f-nameline">Name über der Nachricht</label><p class="hint">Nur bei Sprechblasen. Aus: Name und Text stehen in einer Zeile.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-nameline" data-key="appearance.nameOnSeparateLine" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-namecolor">Namensfarbe</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-namecolor">
+              <label><input type="radio" name="namecolor" value="twitch" data-key="appearance.nameColorMode" /><span>Wie auf Twitch</span></label>
+              <label><input type="radio" name="namecolor" value="custom" data-key="appearance.nameColorMode" /><span>Einheitlich</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row sub" data-depends-value="appearance.nameColorMode=custom" data-depends-reason="Erst „Einheitlich“ wählen.">
+          <div class="row-text"><label class="row-label" for="f-namecolor">Einheitliche Farbe</label></div>
+          <div class="row-control ctl"><input type="color" id="f-namecolor" data-key="appearance.customNameColor" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-readable">Dunkle Namen aufhellen</label><p class="hint">Damit auch dunkelblaue Namen auf dunklen Blasen lesbar bleiben.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-readable" data-key="appearance.readableNames" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-badges">Abzeichen zeigen</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-badges" data-key="appearance.showBadges" /></div>
+        </div>
       </div>
-      <div class="card">
-        <h3>Weitere Anbieter</h3>
-        <label class="check"><input type="checkbox" data-key="emotes.bttv" /> BetterTTV (BTTV)</label>
-        <label class="check"><input type="checkbox" data-key="emotes.ffz" /> FrankerFaceZ (FFZ)</label>
-        <small>Twitch-Emotes werden immer angezeigt. Bei gleichen Namen gewinnt 7TV vor BTTV vor FFZ, Kanal-Emotes vor globalen.</small>
-      </div>
-    </section>
 
-    <!-- ================================================= FILTERS -->
-    <section id="filters">
-      <h2>Filter</h2>
-      <div class="card">
-        <label class="check"><input type="checkbox" data-key="filters.hideCommands" /> Befehle ausblenden (Nachrichten mit „!“ am Anfang)</label>
-        <label class="check"><input type="checkbox" data-key="filters.hideBots" /> Bots ausblenden</label>
-        <label class="check"><input type="checkbox" data-key="filters.showEvents" /> Subs, Raids und 7TV-Änderungen als Hinweis zeigen</label>
-        <div class="grid2">
-          <label class="field"><span>Bot-Namen (einer pro Zeile)</span><textarea data-key="filters.botNames" data-type="list" rows="6"></textarea></label>
-          <label class="field"><span>Ignorierte Nutzer (einer pro Zeile)</span><textarea data-key="filters.ignoredUsers" data-type="list" rows="6"></textarea></label>
+      <div class="group" data-reset-group>
+        <h2 class="group-title">Emotes und Bewegung</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-emote">Emote-Größe</label></div>
+          <div class="row-control ctl"><input type="range" id="f-emote" data-key="appearance.emoteSize" min="16" max="96" /><output data-for="appearance.emoteSize" data-unit=" px"></output></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-big">Reine Emote-Nachrichten größer</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-big" data-key="appearance.bigEmoteOnly" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-anim">Neue Nachrichten</p></div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-anim">
+              <label><input type="radio" name="anim" value="slide" data-key="timing.animation" /><span>Gleiten</span></label>
+              <label><input type="radio" name="anim" value="pop" data-key="timing.animation" /><span>Ploppen</span></label>
+              <label><input type="radio" name="anim" value="fade" data-key="timing.animation" /><span>Blenden</span></label>
+              <label><input type="radio" name="anim" value="none" data-key="timing.animation" /><span>Keine</span></label>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ================================================= WINDOW -->
-    <section id="window">
-      <h2>Fenster &amp; Hotkeys</h2>
-      <div class="card">
-        <label class="check"><input type="checkbox" data-key="window.alwaysOnTop" /> Immer im Vordergrund (über randlosen Spielen)</label>
-        <label class="check"><input type="checkbox" data-key="window.clickThrough" /> Gesperrt klick-durchlässig (Mausklicks gehen ans Spiel)</label>
-        <div class="grid2">
-          <label class="field"><span>Hotkey: sperren / entsperren</span><input type="text" class="hotkey" data-key="window.hotkeyLock" readonly /></label>
-          <label class="field"><span>Hotkey: ein- / ausblenden</span><input type="text" class="hotkey" data-key="window.hotkeyVisible" readonly /></label>
+    <!-- ------------------------------------------------------- ROLES -->
+    <section class="panel" role="tabpanel" id="panel-roles" aria-labelledby="tab-roles" hidden>
+      <p class="lead">Hebe bestimmte Leute im Chat hervor. Hat jemand mehrere Rollen, gilt die oberste hervorgehobene.</p>
+      <div class="roles" id="roles"></div>
+    </section>
+
+    <!-- ------------------------------------------------------- EMOTES & FILTER -->
+    <section class="panel" role="tabpanel" id="panel-emotes" aria-labelledby="tab-emotes" hidden>
+      <p class="lead">Wähle, welche Emote-Dienste geladen werden und was im Chat nicht erscheinen soll.</p>
+      <div class="group">
+        <h2 class="group-title">Emote-Dienste</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-7tv">7TV</label><p class="hint">Globale Emotes und die Emotes des Kanals.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-7tv" data-key="emotes.sevenTv" /></div>
         </div>
-        <small>Feld anklicken und neue Tastenkombination drücken. Entf löscht den Hotkey.</small>
-        <p id="hotkey-error" class="error" hidden></p>
+        <div class="row sub" data-depends="emotes.sevenTv" data-depends-reason="Erst 7TV einschalten.">
+          <div class="row-text"><label class="row-label" for="f-7tvlive">Neue 7TV-Emotes sofort übernehmen</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-7tvlive" data-key="emotes.sevenTvLiveUpdates" /></div>
+        </div>
+        <div class="row sub" data-depends="emotes.sevenTv" data-depends-reason="Erst 7TV einschalten.">
+          <div class="row-text"><label class="row-label" for="f-7tvpaint">7TV-Namensfarben</label><p class="hint">Farbverläufe, die Zuschauer bei 7TV für ihren Namen gewählt haben.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-7tvpaint" data-key="emotes.sevenTvPaints" /></div>
+        </div>
+        <div class="row sub" data-depends="emotes.sevenTv" data-depends-reason="Erst 7TV einschalten.">
+          <div class="row-text"><label class="row-label" for="f-7tvbadge">7TV-Abzeichen</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-7tvbadge" data-key="emotes.sevenTvBadges" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-bttv">BetterTTV</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-bttv" data-key="emotes.bttv" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-ffz">FrankerFaceZ</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-ffz" data-key="emotes.ffz" /></div>
+        </div>
+        <p class="hint group-hint">Twitch-Emotes erscheinen immer. Haben zwei Emotes denselben Namen, gewinnt 7TV vor BetterTTV vor FrankerFaceZ.</p>
       </div>
-      <div class="card danger">
-        <h3>Zurücksetzen</h3>
-        <p class="muted">Setzt alle Einstellungen außer Kanal und Fensterposition auf Standard zurück.</p>
-        <button type="button" id="btn-reset" class="ghost">Auf Standard zurücksetzen</button>
+
+      <div class="group">
+        <h2 class="group-title">Ausblenden</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-cmd">Befehle</label><p class="hint">Nachrichten, die mit „!“ beginnen.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-cmd" data-key="filters.hideCommands" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-bots">Bots</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-bots" data-key="filters.hideBots" /></div>
+        </div>
+        <div class="row tall sub" data-depends="filters.hideBots" data-depends-reason="Erst „Bots“ einschalten.">
+          <div class="row-text"><label class="row-label" for="f-botlist">Welche Bots</label><p class="hint">Ein Name pro Zeile.</p></div>
+          <div class="row-control"><textarea id="f-botlist" data-key="filters.botNames" data-type="list" rows="4"></textarea></div>
+        </div>
+        <div class="row tall">
+          <div class="row-text"><label class="row-label" for="f-ignored">Bestimmte Leute</label><p class="hint">Ein Name pro Zeile.</p></div>
+          <div class="row-control"><textarea id="f-ignored" data-key="filters.ignoredUsers" data-type="list" rows="3" placeholder="Niemand"></textarea></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2 class="group-title">Hinweise im Chat</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-events">Subs und Raids</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-events" data-key="filters.showEvents" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-emotechanges">Neue und entfernte 7TV-Emotes</label></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-emotechanges" data-key="filters.showEmoteChanges" /></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- WINDOW -->
+    <section class="panel" role="tabpanel" id="panel-window" aria-labelledby="tab-window" hidden>
+      <p class="lead">Wie sich das Overlay über deinem Spiel verhält und mit welchen Tasten du es steuerst.</p>
+      <div class="group">
+        <h2 class="group-title">Verhalten</h2>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-top">Immer im Vordergrund</label><p class="hint">Hält den Chat über Spielen im Fenster- oder randlosen Modus.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-top" data-key="window.alwaysOnTop" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><label class="row-label" for="f-through">Gesperrtes Overlay lässt Klicks durch</label><p class="hint">Du klickst durch den Chat hindurch ins Spiel. Aus: Der Bereich des Overlays fängt Klicks ab, auch wenn es gesperrt ist.</p></div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-through" data-key="window.clickThrough" /></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2 class="group-title">Tastenkürzel</h2>
+        <p class="hint group-hint">Funktionieren auch, während das Spiel im Vordergrund ist.</p>
+        <div class="row hotkey-row" data-hotkey="window.hotkeyLock">
+          <div class="row-text"><p class="row-label" id="lbl-hk-lock">Overlay sperren und entsperren</p></div>
+          <div class="row-control hotkey-control"><span class="keys" id="keys-lock"></span><button type="button" class="btn btn-small" data-action="record" aria-describedby="keys-lock">Ändern</button><button type="button" class="btn btn-small btn-quiet" data-action="clear" aria-describedby="keys-lock">Entfernen</button></div>
+        </div>
+        <div class="row hotkey-row" data-hotkey="window.hotkeyVisible">
+          <div class="row-text"><p class="row-label" id="lbl-hk-vis">Overlay ein- und ausblenden</p></div>
+          <div class="row-control hotkey-control"><span class="keys" id="keys-vis"></span><button type="button" class="btn btn-small" data-action="record" aria-describedby="keys-vis">Ändern</button><button type="button" class="btn btn-small btn-quiet" data-action="clear" aria-describedby="keys-vis">Entfernen</button></div>
+        </div>
+        <p class="field-error" id="hotkey-error" role="alert" hidden></p>
+      </div>
+
+      <div class="group">
+        <h2 class="group-title">Zurücksetzen</h2>
+        <div class="row">
+          <div class="row-text"><p class="row-label" id="lbl-reset">Alle Einstellungen zurücksetzen</p><p class="hint" id="reset-hint">Kanal und Fensterposition bleiben erhalten. Du kannst es danach rückgängig machen.</p></div>
+          <div class="row-control"><button type="button" class="btn btn-danger" id="btn-reset" aria-describedby="reset-hint">Zurücksetzen</button></div>
+        </div>
       </div>
     </section>
   </main>
 
-  <template id="role-template">
-    <div class="card role-card">
-      <header>
-        <span class="role-chip"></span>
-        <h3 class="role-title"></h3>
-        <label class="check switch"><input type="checkbox" data-role-key="enabled" /> Eigener Stil</label>
-        <button type="button" class="role-test">Test</button>
-      </header>
-      <div class="role-body grid3">
-        <label class="field"><span>Label</span><input type="text" data-role-key="label" maxlength="16" /></label>
-        <label class="field"><span>Hintergrund</span><input type="color" data-role-key="backgroundColor" /></label>
-        <label class="field"><span>Deckkraft <output data-role-out="backgroundOpacity" data-percent></output></span>
-          <input type="range" data-role-key="backgroundOpacity" min="0" max="1" step="0.05" /></label>
-        <label class="field"><span>Rahmen / Akzent</span><input type="color" data-role-key="borderColor" /></label>
-        <label class="field"><span>Rahmenstärke <output data-role-out="borderWidth"></output> px</span>
-          <input type="range" data-role-key="borderWidth" min="0" max="6" /></label>
-        <label class="field"><span>Textfarbe</span><input type="color" data-role-key="textColor" /></label>
-        <label class="field"><span><input type="checkbox" class="name-color-toggle" /> Eigene Namensfarbe</span><input type="color" class="name-color" /></label>
-        <label class="field"><span>Anzeigedauer × <output data-role-out="durationMultiplier"></output></span>
-          <input type="range" data-role-key="durationMultiplier" min="0.5" max="5" step="0.25" /></label>
-        <div class="field checks-inline">
-          <label class="check"><input type="checkbox" data-role-key="showLabel" /> Label zeigen</label>
-          <label class="check"><input type="checkbox" data-role-key="glow" /> Leuchten</label>
+  <!-- ============================================================ STAGE -->
+  <aside class="stage" aria-label="Karte und Vorschau">
+    <section class="stage-block" aria-labelledby="map-title">
+      <div class="stage-head">
+        <h2 id="map-title">Bildschirm</h2>
+        <div class="segmented segmented-small" id="display-tabs" role="radiogroup" aria-label="Bildschirm wählen"></div>
+      </div>
+      <p class="hint" id="map-hint">Klicke auf eine Stelle oder ziehe das Chat-Feld. Mit der Tastatur: Pfeiltasten.</p>
+      <div class="screen-map" id="screen-map"></div>
+    </section>
+
+    <section class="stage-block stage-preview" aria-labelledby="preview-title">
+      <div class="stage-head">
+        <h2 id="preview-title">Vorschau</h2>
+        <div class="segmented segmented-small" role="radiogroup" aria-label="Hintergrund der Vorschau" id="scene-picker">
+          <label><input type="radio" name="scene" value="sunset" checked /><span>Abend</span></label>
+          <label><input type="radio" name="scene" value="bright" /><span>Tag</span></label>
+          <label><input type="radio" name="scene" value="night" /><span>Nacht</span></label>
+          <label><input type="radio" name="scene" value="busy" /><span>Bunt</span></label>
         </div>
       </div>
-    </div>
-  </template>
+      <div class="preview-frame">
+        <iframe id="preview" src="../overlay/overlay.html?preview" title="Vorschau des Chats" tabindex="-1" aria-hidden="true"></iframe>
+      </div>
+      <p class="hint" id="preview-caption"></p>
+      <div class="test-row">
+        <p class="hint" id="test-label">Testnachricht ins echte Overlay schicken</p>
+        <div class="chips" role="group" aria-labelledby="test-label">
+          <button type="button" class="chip" data-test="viewer">Zuschauer</button>
+          <button type="button" class="chip" data-test="subscriber" aria-label="Abonnent">Abo</button>
+          <button type="button" class="chip" data-test="vip">VIP</button>
+          <button type="button" class="chip" data-test="moderator">Mod</button>
+          <button type="button" class="chip" data-test="broadcaster">Streamer</button>
+        </div>
+        <button type="button" class="btn btn-small btn-quiet clear-btn" id="btn-clear"><svg class="icon"><use href="#i-trash"/></svg>Overlay leeren</button>
+      </div>
+    </section>
+  </aside>
+</div>
 
-  <script type="module" src="settings.js"></script>
+<div id="announcer" class="visually-hidden" aria-live="polite"></div>
+
+<template id="role-template">
+  <article class="role">
+    <div class="role-head">
+      <div class="role-sample" aria-hidden="true"><span class="role-sample-label"></span><span class="role-sample-name"></span></div>
+      <div class="role-text">
+        <h2 class="role-title"></h2>
+        <p class="hint role-summary"></p>
+      </div>
+      <button type="button" class="btn btn-small btn-quiet role-toggle" aria-expanded="false"><span>Anpassen</span><svg class="icon chevron"><use href="#i-chevron"/></svg></button>
+      <label class="inline-switch role-switch"><span>Hervorheben</span><input type="checkbox" class="switch" role="switch" data-role-key="enabled" /></label>
+    </div>
+    <div class="role-body" hidden>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Kennzeichen</p><p class="hint">Kurzes Wort vor dem Namen, zum Beispiel MOD.</p></div>
+        <div class="row-control inline"><input type="text" maxlength="16" data-role-key="label" data-a11y="Kennzeichen" /><label class="inline-switch"><input type="checkbox" class="switch" role="switch" data-role-key="showLabel" data-a11y="Kennzeichen anzeigen" /><span>Anzeigen</span></label></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Hintergrund</p><p class="hint">Farbe und Deckkraft.</p></div>
+        <div class="row-control ctl"><input type="color" data-role-key="backgroundColor" data-a11y="Hintergrundfarbe" /><input type="range" data-role-key="backgroundOpacity" min="0" max="1" step="0.05" data-a11y="Deckkraft des Hintergrunds" /><output data-role-out="backgroundOpacity" data-percent></output></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Randfarbe</p><p class="hint">Färbt auch das Kennzeichen.</p></div>
+        <div class="row-control ctl"><input type="color" data-role-key="borderColor" data-a11y="Randfarbe" /></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Randstärke</p></div>
+        <div class="row-control ctl"><input type="range" data-role-key="borderWidth" min="0" max="6" data-a11y="Randstärke" /><output data-role-out="borderWidth" data-unit=" px"></output></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Textfarbe</p></div>
+        <div class="row-control ctl"><input type="color" data-role-key="textColor" data-a11y="Textfarbe" /></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Eigene Namensfarbe</p><p class="hint">Aus: Der Name behält seine Twitch-Farbe.</p></div>
+        <div class="row-control inline"><input type="checkbox" class="switch name-color-toggle" role="switch" data-a11y="Eigene Namensfarbe verwenden" /><input type="color" class="name-color" data-a11y="Namensfarbe" /></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Leuchten</p></div>
+        <div class="row-control"><input type="checkbox" class="switch" role="switch" data-role-key="glow" data-a11y="Leuchten" /></div>
+      </div>
+      <div class="row">
+        <div class="row-text"><p class="row-label">Länger sichtbar</p><p class="hint">Vielfaches der normalen Anzeigedauer.</p></div>
+        <div class="row-control ctl"><input type="range" data-role-key="durationMultiplier" min="0.5" max="5" step="0.25" data-a11y="Faktor für die Anzeigedauer" /><output data-role-out="durationMultiplier" data-unit="×"></output></div>
+      </div>
+      <div class="role-actions"><button type="button" class="btn btn-small btn-quiet role-reset">Auf Standard zurücksetzen</button><button type="button" class="btn btn-small role-test">Im Overlay testen</button></div>
+    </div>
+  </article>
+</template>
+
+<script type="module" src="settings.js"></script>
 </body>
 </html>

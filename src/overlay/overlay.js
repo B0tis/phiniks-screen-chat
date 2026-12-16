@@ -8,7 +8,10 @@ import { BadgeStore } from './lib/badges.js';
 import { SevenTvCosmetics, SevenTvEventClient, applyEmoteSetUpdate } from './lib/seventv.js';
 import { TwitchChat } from './lib/twitch-chat.js';
 
-const api = window.tsc;
+// ?preview: embedded in the settings window. No chat connection, sample messages only.
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const api = PREVIEW ? null : window.tsc;
+let previewChannelId = null;
 const chatEl = document.getElementById('chat');
 const roleStyleEl = document.getElementById('role-styles');
 const statusDot = document.getElementById('status-dot');
@@ -24,7 +27,7 @@ const cosmetics = new SevenTvCosmetics();
 const sevenEvents = new SevenTvEventClient({
   onEmoteSetUpdate: (body) => {
     const notes = applyEmoteSetUpdate(registry, '7tv-channel', body);
-    if (settings.filters.showEvents) notes.forEach((n) => addSystemMessage(n));
+    if (settings.filters.showEmoteChanges) notes.forEach((n) => addSystemMessage(n));
   },
   onUserUpdate: () => reloadEmotes(true),
   log: (m) => console.info(m),
@@ -46,9 +49,9 @@ const STATUS_TEXT = {
 function setStatus(status, detail = '') {
   statusDot.className = `dot ${status}`;
   let text = STATUS_TEXT[status]?.(detail) ?? status;
-  if (status === 'connected') text += ` · ${registry.count()} Emotes`;
+  if (status === 'connected') text += `, ${registry.count()} Emotes`;
   statusText.textContent = text;
-  api?.reportStatus({ status, detail, text });
+  api?.reportStatus({ status, detail, text, emotes: registry.count() });
 }
 
 // ---------------------------------------------------------------- settings
@@ -79,7 +82,7 @@ function applySettings(next) {
   }[a.textShadow] ?? 'none');
 
   const [v, h] = layout.anchor.split('-');
-  const newestTop = layout.stackDirection === 'newest-top' || (layout.stackDirection === 'auto' && v === 'top');
+  const newestTop = layout.stackDirection === 'newest-top';
   chatEl.className = [
     `mode-${layout.mode}`, `v-${v}`, `h-${h}`,
     newestTop ? 'newest-top' : 'newest-bottom',
@@ -96,7 +99,9 @@ function applySettings(next) {
   trimMessages();
 
   const login = normalizeChannel(settings.channel);
-  if (login !== channel.login) {
+  if (PREVIEW) {
+    channel.login = login;
+  } else if (login !== channel.login) {
     channel = { login, id: null };
     loadedEmoteKey = '';
     registry.clear('');
@@ -108,7 +113,9 @@ function applySettings(next) {
   }
 
   document.getElementById('hint-hotkey').textContent =
-    `${settings.window.hotkeyLock.replace('CommandOrControl', 'Strg')} sperrt/entsperrt das Overlay.`;
+    settings.window.hotkeyLock
+      ? `${settings.window.hotkeyLock.replace('CommandOrControl', 'Strg').replace('Shift', 'Umschalt')} sperrt das Overlay wieder.`
+      : 'Gesperrt wird über die Einstellungen oder das Tray-Symbol.';
 }
 
 function buildRoleCss(roles) {
@@ -341,7 +348,10 @@ function addSystemMessage(text) {
 
 // ---------------------------------------------------------------- lifecycle & animation
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 function enterKeyframes() {
+  if (reducedMotion.matches) return null;
   const [, h] = settings.layout.anchor.split('-');
   const dx = h === 'left' ? -40 : h === 'right' ? 40 : 0;
   const dy = h === 'center' ? 20 : 0;
@@ -353,10 +363,10 @@ function enterKeyframes() {
   }
 }
 
-function addMessage(el) {
+function addMessage(el, { animate = true } = {}) {
   chatEl.append(el);
   document.body.classList.add('has-messages');
-  const frames = enterKeyframes();
+  const frames = animate ? enterKeyframes() : null;
   if (frames) {
     const [, h] = settings.layout.anchor.split('-');
     el.style.transformOrigin = h === 'right' ? 'right bottom' : h === 'center' ? 'center bottom' : 'left bottom';
@@ -368,7 +378,7 @@ function addMessage(el) {
 
 function scheduleRemoval(el) {
   clearTimeout(el._hideTimer);
-  if (!settings.timing.autoHide || el.classList.contains('leaving')) return;
+  if (!settings.timing.autoHide || el.classList.contains('leaving') || el.dataset.sticky) return;
   const ms = Number(el.dataset.duration || settings.timing.displaySeconds) * 1000;
   el._hideTimer = setTimeout(() => removeMessage(el), ms);
 }
@@ -377,7 +387,29 @@ function trimMessages() {
   const alive = [...chatEl.children].filter((c) => !c.classList.contains('leaving'));
   const excess = alive.length - settings.layout.maxMessages;
   for (let i = 0; i < excess; i++) removeMessage(alive[i], true);
+  trimOverflow();
 }
+
+/**
+ * Drops the oldest messages while the stack is taller than the window.
+ * Without this, a top or middle anchor would push the newest messages out of view.
+ */
+function trimOverflow() {
+  const style = getComputedStyle(chatEl);
+  const available = chatEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const gap = parseFloat(style.rowGap) || 0;
+  const items = [...chatEl.children];
+  let used = items.reduce((sum, el) => sum + el.offsetHeight, 0) + gap * Math.max(0, items.length - 1);
+  for (const el of items) {
+    if (used <= available + 1 || chatEl.children.length <= 1) break;
+    used -= el.offsetHeight + gap;
+    clearTimeout(el._hideTimer);
+    el.getAnimations().forEach((a) => a.cancel());
+    el.remove(); // instantly: it is (partly) outside the visible area anyway
+  }
+}
+
+new ResizeObserver(() => trimOverflow()).observe(chatEl);
 
 function removeMessage(el, fast = false) {
   if (!el || el.classList.contains('leaving')) return;
@@ -411,15 +443,20 @@ const TEST_USERS = {
 };
 
 function sendTestMessage(kind) {
+  addMessage(buildTestMessage(kind));
+}
+
+function buildTestMessage(kind, { stableEmote = false } = {}) {
   const keys = Object.keys(TEST_USERS);
   const role = kind === 'random' || !TEST_USERS[kind] ? keys[Math.floor(Math.random() * keys.length)] : kind;
   const u = { ...TEST_USERS[role] };
   if (role === 'broadcaster' && channel.login) u.name = channel.login;
   const sevenGlobal = [...(registry.layers.get('7tv-channel')?.keys() ?? []), ...(registry.layers.get('7tv-global')?.keys() ?? [])];
-  const extra = sevenGlobal.length ? ` ${sevenGlobal[Math.floor(Math.random() * Math.min(sevenGlobal.length, 40))]}` : '';
+  const pick = stableEmote ? (keys.indexOf(role) * 7) % Math.max(1, Math.min(sevenGlobal.length, 40)) : Math.floor(Math.random() * Math.min(sevenGlobal.length, 40));
+  const extra = sevenGlobal.length ? ` ${sevenGlobal[pick]}` : '';
   const text = `${u.text} Kappa${extra}`;
   const kappaStart = Array.from(u.text).length + 1;
-  addMessage(buildMessage({
+  return buildMessage({
     login: u.name.toLowerCase(),
     'display-name': u.name,
     color: u.color,
@@ -428,8 +465,8 @@ function sendTestMessage(kind) {
     'first-msg': u.first ? '1' : '0',
     id: `test-${Date.now()}`,
     // the streamer preview uses the real channel id so its 7TV paint/badge shows up
-    'user-id': role === 'broadcaster' && channel.id ? channel.id : undefined,
-  }, text));
+    'user-id': role === 'broadcaster' ? (channel.id || previewChannelId || undefined) : undefined,
+  }, text);
 }
 
 // ---------------------------------------------------------------- edit mode chrome
@@ -468,7 +505,47 @@ grip.addEventListener('pointerdown', (ev) => {
 
 // ---------------------------------------------------------------- boot
 
-if (api) {
+// ---------------------------------------------------------------- preview mode
+
+// newest last: if space runs out the plain viewer (shows the base style) stays visible
+const PREVIEW_SAMPLES = ['broadcaster', 'moderator', 'vip', 'subscriber', 'viewer'];
+
+function renderPreviewSamples() {
+  chatEl.replaceChildren();
+  for (const role of PREVIEW_SAMPLES) {
+    const el = buildTestMessage(role, { stableEmote: true });
+    el.dataset.sticky = '1';
+    addMessage(el, { animate: false });
+  }
+}
+
+function startPreview() {
+  document.body.classList.add('preview');
+  let first = true;
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent || !event.data) return;
+    const { type } = event.data;
+    if (type === 'settings') {
+      previewChannelId = event.data.channelId || null;
+      applySettings(event.data.settings);
+      renderPreviewSamples();
+      if (first) {
+        first = false;
+        const e = settings.emotes;
+        loadThirdPartyEmotes(registry, null, { sevenTv: e.sevenTv, bttv: e.bttv, ffz: e.ffz }).then(renderPreviewSamples);
+      }
+    } else if (type === 'test') {
+      sendTestMessage(event.data.role);
+    } else if (type === 'backdrop') {
+      document.body.dataset.scene = event.data.scene || 'sunset';
+    }
+  });
+  window.parent.postMessage({ type: 'preview-ready' }, '*');
+}
+
+if (PREVIEW) {
+  startPreview();
+} else if (api) {
   api.onSettings(applySettings);
   api.onTestMessage(sendTestMessage);
   api.onLockState((locked) => setEditing(!locked));

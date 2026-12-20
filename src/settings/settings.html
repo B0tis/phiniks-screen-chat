@@ -4,13 +4,14 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; img-src 'self' data: https:; connect-src https://api.ivr.fi; frame-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
-  <title>Einstellungen – Twitch Screen Chat</title>
+  <title>Einstellungen – Phiniks Screen Chat</title>
   <link rel="stylesheet" href="settings.css" />
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <symbol id="i-start" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M3 14h18M12 10v10M7.5 10c0-2 1.6-3.5 3.2-2.4L12 10l1.3-2.4C14.9 6.5 16.5 8 16.5 10"/></symbol>
     <symbol id="i-position" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><rect x="13" y="10" width="5" height="4" rx="1"/></symbol>
     <symbol id="i-look" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6 1-2.5 2.5-2.5H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></symbol>
     <symbol id="i-roles" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
@@ -33,13 +34,14 @@
     <div class="brand">
       <img src="../../assets/icon.png" alt="" class="brand-icon" />
       <div>
-        <p class="brand-name">Twitch Screen Chat</p>
-        <p class="brand-sub">Einstellungen</p>
+        <p class="brand-name">Phiniks Screen Chat</p>
+        <p class="brand-sub">phiniksplays</p>
       </div>
     </div>
 
     <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="Bereiche" id="tabs">
       <button type="button" role="tab" id="tab-start" aria-controls="panel-start" aria-selected="true"><svg class="icon"><use href="#i-start"/></svg>Start</button>
+      <button type="button" role="tab" id="tab-giveaway" aria-controls="panel-giveaway" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-gift"/></svg>Gewinnspiel</button>
       <button type="button" role="tab" id="tab-position" aria-controls="panel-position" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-position"/></svg>Position</button>
       <button type="button" role="tab" id="tab-look" aria-controls="panel-look" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-look"/></svg>Aussehen</button>
       <button type="button" role="tab" id="tab-roles" aria-controls="panel-roles" aria-selected="false" tabindex="-1"><svg class="icon"><use href="#i-roles"/></svg>Rollen</button>
@@ -456,6 +458,54 @@
           <div class="row-text"><label class="row-label" for="f-emotechanges">Neue und entfernte 7TV-Emotes</label></div>
           <div class="row-control"><input type="checkbox" class="switch" role="switch" id="f-emotechanges" data-key="filters.showEmoteChanges" /></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------- GIVEAWAY -->
+    <section class="panel" role="tabpanel" id="panel-giveaway" aria-labelledby="tab-giveaway" hidden>
+      <p class="lead">Füge den Link deines Gewinnspiels ein. Die Teilnehmerzahl steht in einem eigenen kleinen Fenster, die Namen bleiben hier.</p>
+      <div class="group">
+        <h2 class="group-title">Gewinnspiel-Link</h2>
+        <p class="hint group-hint">Die App liest die Seite direkt. Öffentliche Zähler und Namenslisten werden alle 20 Sekunden aktualisiert.</p>
+        <form id="giveaway-form" class="giveaway-form">
+          <label for="giveaway-url" class="visually-hidden">Gewinnspiel-Link</label>
+          <input type="url" id="giveaway-url" placeholder="https://…" spellcheck="false" autocomplete="off" aria-describedby="giveaway-error" />
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </form>
+        <p class="field-error" id="giveaway-error" role="alert" hidden></p>
+        <div class="giveaway-actions">
+          <button type="button" class="btn btn-small" id="giveaway-refresh">Aktualisieren</button>
+          <button type="button" class="btn btn-small" id="giveaway-open">Seite öffnen</button>
+          <button type="button" class="btn btn-small btn-quiet" id="giveaway-clear">Link löschen</button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <label class="row-label" for="giveaway-show">Zähler auf dem Bildschirm zeigen</label>
+            <p class="hint">Eigenes Fenster. Zum Verschieben das Overlay entsperren, dann die Zahl ziehen.</p>
+          </div>
+          <div class="row-control"><input type="checkbox" class="switch" role="switch" id="giveaway-show" data-key="giveaway.showOnOverlay" /></div>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <p class="row-label" id="lbl-giveaway-size">Größe</p>
+            <p class="hint">Eine Zeile ist am kleinsten. Klein und Groß stapeln Beschriftung und Zahl.</p>
+          </div>
+          <div class="row-control">
+            <div class="segmented" role="radiogroup" aria-labelledby="lbl-giveaway-size">
+              <label><input type="radio" name="giveaway-size" value="line" data-key="giveaway.size" /><span>Zeile</span></label>
+              <label><input type="radio" name="giveaway-size" value="small" data-key="giveaway.size" /><span>Klein</span></label>
+              <label><input type="radio" name="giveaway-size" value="large" data-key="giveaway.size" /><span>Groß</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="group giveaway-board">
+        <h2 class="group-title">Teilnehmer</h2>
+        <p class="giveaway-count" id="giveaway-count">0</p>
+        <p class="hint" id="giveaway-status">Kein Gewinnspiel-Link gespeichert.</p>
+        <ul class="giveaway-list" id="giveaway-list">
+          <li class="giveaway-empty">Noch keine Namen.</li>
+        </ul>
       </div>
     </section>
 

@@ -137,6 +137,7 @@ function applySettings(next) {
     settings.window.hotkeyLock
       ? `${settings.window.hotkeyLock.replace('CommandOrControl', 'Strg').replace('Shift', 'Umschalt')} sperrt das Overlay wieder.`
       : 'Gesperrt wird über die Einstellungen oder das Tray-Symbol.';
+
 }
 
 function buildRoleCss(roles) {

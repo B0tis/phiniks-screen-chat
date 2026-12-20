@@ -3,6 +3,23 @@
 
 export const PRESETS = [
   {
+    id: 'nocturne',
+    name: 'Nocturne',
+    description: 'Samt, Crimson und Violett',
+    values: {
+      'layout.mode': 'bubble',
+      'appearance.backgroundColor': '#120b1a',
+      'appearance.backgroundOpacity': 0.88,
+      'appearance.borderColor': '#d62846',
+      'appearance.borderOpacity': 0.55,
+      'appearance.borderWidth': 1,
+      'appearance.borderRadius': 16,
+      'appearance.textColor': '#e2dce8',
+      'appearance.textShadow': 'soft',
+      'appearance.showTail': true,
+    },
+  },
+  {
     id: 'classic',
     name: 'Klassisch',
     description: 'Dunkle Blasen mit feinem Rand',

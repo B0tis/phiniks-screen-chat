@@ -24,6 +24,10 @@ contextBridge.exposeInMainWorld('tsc', {
   onVisibleState: on('visible-state'),
   onPlatformEvent: on('platform-event'),
   onPlatformStatus: on('platform-status'),
+  onGiveaway: on('giveaway'),
+
+  refreshGiveaway: () => ipcRenderer.invoke('giveaway:refresh'),
+  openGiveaway: () => ipcRenderer.invoke('giveaway:open'),
 
   reportStatus: (status) => ipcRenderer.send('status:report', status),
   openSettings: () => ipcRenderer.send('settings:open'),

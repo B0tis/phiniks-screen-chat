@@ -1,6 +1,7 @@
 import {
   ROLE_ORDER, ROLE_LABELS, DEFAULT_SETTINGS, getPath, setPath, normalizeChannel, normalizeYouTube, normalizeTikTok, activePlatforms,
 } from '../shared/defaults.js';
+import { normalizeGiveawayUrl } from '../shared/giveaway.js';
 import { parseYouTubeInput } from '../main/platforms/youtube.js';
 import { splitAnchor, withHorizontal, withVertical, HORIZONTALS, VERTICALS } from '../shared/geometry.js';
 import { hexToRgba } from '../overlay/lib/colors.js';
@@ -1272,6 +1273,65 @@ function bindReset() {
   btn.addEventListener('blur', () => { if (armed) disarm(); });
 }
 
+// ================================================================= giveaway
+
+function showGiveawayLink() {
+  const input = $('#giveaway-url');
+  if (!input || document.activeElement === input) return;
+  input.value = state.giveaway?.url ?? '';
+}
+
+function giveawayError(text) {
+  const el = $('#giveaway-error');
+  el.hidden = !text;
+  el.textContent = text || '';
+}
+
+function showGiveaway(data) {
+  $('#giveaway-count').textContent = Number(data?.count || 0).toLocaleString('de-DE');
+  const when = data?.checkedAt ? ` · Stand ${data.checkedAt}` : '';
+  $('#giveaway-status').textContent = `${data?.message || 'Kein Gewinnspiel-Link gespeichert.'}${when}`;
+  const list = $('#giveaway-list');
+  list.replaceChildren();
+  const names = data?.participants ?? [];
+  if (!names.length) {
+    const li = document.createElement('li');
+    li.className = 'giveaway-empty';
+    li.textContent = 'Noch keine Namen. Die Zahl steht trotzdem, sobald die Seite sie veröffentlicht.';
+    list.append(li);
+    return;
+  }
+  for (const name of names) {
+    const li = document.createElement('li');
+    li.textContent = name;
+    list.append(li);
+  }
+}
+
+function bindGiveaway() {
+  $('#giveaway-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const typed = $('#giveaway-url').value;
+    const url = normalizeGiveawayUrl(typed);
+    if (typed.trim() && !url) {
+      giveawayError('Bitte gib einen http- oder https-Link ein.');
+      return;
+    }
+    giveawayError('');
+    update('giveaway.url', url);
+    await flushSettings();
+  });
+  $('#giveaway-clear').addEventListener('click', async () => {
+    $('#giveaway-url').value = '';
+    giveawayError('');
+    update('giveaway.url', '');
+    await flushSettings();
+  });
+  $('#giveaway-refresh').addEventListener('click', () => api.refreshGiveaway());
+  $('#giveaway-open').addEventListener('click', () => api.openGiveaway());
+  $('#giveaway-url').addEventListener('input', () => giveawayError(''));
+}
+
 // ================================================================= boot
 
 function bindChannel() {
@@ -1297,6 +1357,7 @@ async function init() {
   bindPlacement();
   bindChannel();
   bindPlatforms();
+  bindGiveaway();
   bindGroupResets();
   for (const svg of $$('svg.icon')) {
     svg.setAttribute('aria-hidden', 'true');
@@ -1310,6 +1371,8 @@ async function init() {
   showStatus(initial.status);
   $('#channel-input').value = state.channel;
   if (initial.platformStatus) platformStatus = initial.platformStatus;
+  showGiveawayLink();
+  if (initial.giveaway) showGiveaway(initial.giveaway);
   if (activePlatforms(state).length === 0) selectTab($('#tab-start'));
   refreshFields();
   showChannelCard();
@@ -1326,6 +1389,7 @@ async function init() {
     }).catch(() => {});
   }
 
+  api.onGiveaway(showGiveaway);
   api.onSettings((s) => {
     if (pushTimer) {
       // local edits are still pending: only take over what the main process owns
@@ -1336,6 +1400,7 @@ async function init() {
     } else {
       state = s;
       refreshFields();
+      showGiveawayLink();
     }
   });
   api.onStatus(showStatus);

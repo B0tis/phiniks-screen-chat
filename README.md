@@ -1,4 +1,7 @@
-# Twitch Screen Chat
+# Phiniks Screen Chat
+
+Eigene Fassung von [Twitch Screen Chat](https://github.com/B0tis/twitch-screen-chat) für [phiniksplays](https://www.twitch.tv/phiniksplays).
+Der Chat startet auf diesem Kanal, die Blasen sind im Katzen-Gothic-Look (Obsidian, Samt, Crimson, Violett), und ein Gewinnspiel-Link zeigt die Teilnehmerzahl im Overlay.
 
 Transparentes Chat-Overlay für Windows, das über Spielen im Fenster- oder randlosen Modus liegt.
 Es zeigt den Chat von Twitch, YouTube und TikTok, einzeln oder gemischt in einem Overlay.
@@ -22,6 +25,10 @@ Dieses Projekt ist eine eigenständige Neuentwicklung mit Electron und übernimm
 
 Der Chat wird anonym gelesen. Ein Login oder API-Schlüssel ist nicht nötig.
 
+### Gewinnspiel
+
+Unter **Gewinnspiel** in den Einstellungen einen Link einfügen. Die Teilnehmerzahl steht in einem eigenen Fenster, standardmäßig als eine Zeile. Unter Gewinnspiel gibt es außerdem die Größen Klein und Groß. Im entsperrten Zustand lässt sich das Fenster verschieben. Die Namen bleiben in den Einstellungen. Die App fragt die Seite alle 20 Sekunden neu ab.
+
 ### YouTube und TikTok
 
 - **YouTube:** Trage deinen Kanal (`@name`) oder den Link zu einem Livestream ein. Ist der Kanal nicht live, prüft die App jede Minute, ob der Stream gestartet ist.
@@ -39,8 +46,8 @@ Beim ersten Start öffnet sich das Einstellungsfenster. Trage dort deine Kanäle
 
 | Datei | Nutzung |
 | --- | --- |
-| `TwitchScreenChat-<version>-portable.exe` | Ohne Installation per Doppelklick starten |
-| `TwitchScreenChat-<version>-setup.exe` | Installer mit Startmenü- und Desktop-Verknüpfung |
+| `PhiniksScreenChat-<version>-portable.exe` | Ohne Installation per Doppelklick starten |
+| `PhiniksScreenChat-<version>-setup.exe` | Installer mit Startmenü- und Desktop-Verknüpfung |
 
 Die Dateien sind nicht signiert. Windows SmartScreen warnt deshalb beim ersten Start.
 Über „Weitere Informationen“ und „Trotzdem ausführen“ lässt sich die App starten.
@@ -86,7 +93,7 @@ scripts/         Icon-Generator und Screenshot-Hilfe für Entwicklung
 test/            Unit-Tests
 ```
 
-Die Einstellungen liegen in `%APPDATA%\twitch-screen-chat\settings.json`.
+Die Einstellungen liegen in `%APPDATA%\phiniks-screen-chat\settings.json`.
 
 ## Entwicklung
 

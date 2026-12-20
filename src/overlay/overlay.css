@@ -13,7 +13,7 @@
   --pad-x: 16px;
   --pad-y: 16px;
   --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-  --accent: #9147ff;
+  --accent: #d62846;
 }
 
 * { box-sizing: border-box; }
@@ -185,12 +185,12 @@ html, body {
 
 #edit-frame { display: none; }
 body.editing #edit-frame { display: block; }
-body.editing { background: rgba(14, 14, 20, 0.35); }
+body.editing { background: rgba(9, 6, 13, 0.4); }
 body.editing::after {
   content: '';
   position: fixed;
   inset: 0;
-  border: 2px dashed rgba(191, 148, 255, 0.9);
+  border: 2px dashed rgba(214, 40, 70, 0.85);
   border-radius: 8px;
   pointer-events: none;
 }
@@ -205,8 +205,8 @@ body.editing::after {
   gap: 8px;
   padding: 0 6px 0 12px;
   font: 600 12px 'Segoe UI', system-ui, sans-serif;
-  color: #efeff1;
-  background: rgba(24, 24, 27, 0.92);
+  color: #e2dce8;
+  background: rgba(18, 11, 26, 0.94);
   border-radius: 8px 8px 0 0;
   -webkit-app-region: drag;
   cursor: move;
@@ -216,15 +216,15 @@ body.editing::after {
   -webkit-app-region: no-drag;
   font: inherit;
   color: #fff;
-  background: #3a3a44;
+  background: #2a183d;
   border: 0;
   border-radius: 5px;
   padding: 4px 10px;
   cursor: pointer;
 }
-#edit-bar button:hover { background: #4d4d58; }
-#btn-lock { background: #772ce8; }
-#btn-lock:hover { background: #9147ff; }
+#edit-bar button:hover { background: #3b2154; }
+#btn-lock { background: #9e1b32; }
+#btn-lock:hover { background: #d62846; }
 
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #777; flex: none; }
 .dot.connected { background: #00c853; box-shadow: 0 0 6px #00c853; }

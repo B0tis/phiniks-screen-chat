@@ -34,7 +34,7 @@ function role(overrides) {
 }
 
 export const DEFAULT_SETTINGS = {
-  channel: '',
+  channel: 'phiniksplays',
   // further platforms, shown in the same overlay as the Twitch chat
   platforms: {
     youtube: '', // @handle, channel URL or video URL
@@ -59,16 +59,16 @@ export const DEFAULT_SETTINGS = {
     fontFamily: 'Segoe UI',
     fontSize: 16,
     fontWeight: 500,
-    textColor: '#ffffff',
-    backgroundColor: '#18181b',
-    backgroundOpacity: 0.8,
-    borderColor: '#ffffff',
-    borderOpacity: 0.12,
+    textColor: '#e2dce8',
+    backgroundColor: '#120b1a',
+    backgroundOpacity: 0.88,
+    borderColor: '#d62846',
+    borderOpacity: 0.55,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     textShadow: 'soft', // 'none' | 'soft' | 'outline'
     nameColorMode: 'twitch', // 'twitch' | 'custom'
-    customNameColor: '#bf94ff',
+    customNameColor: '#c084fc',
     readableNames: true,
     showBadges: true,
     showPlatformIcon: true, // only shown when more than one platform is connected
@@ -78,11 +78,17 @@ export const DEFAULT_SETTINGS = {
     nameOnSeparateLine: true,
   },
   roles: {
-    broadcaster: role({ label: 'STREAMER', backgroundColor: '#3a0d0d', borderColor: '#e91916', glow: true, durationMultiplier: 2 }),
-    moderator: role({ label: 'MOD', backgroundColor: '#0b2a12', borderColor: '#00ad03', durationMultiplier: 1.5 }),
-    vip: role({ label: 'VIP', backgroundColor: '#2e0b2a', borderColor: '#e005b9', durationMultiplier: 1.5 }),
-    subscriber: role({ enabled: false, label: 'SUB', backgroundColor: '#1e1033', borderColor: '#9147ff' }),
-    firstMessage: role({ label: 'NEU', backgroundColor: '#2b2406', borderColor: '#f5c518', glow: true }),
+    broadcaster: role({ label: 'STREAMER', backgroundColor: '#2a0c14', borderColor: '#d62846', glow: true, durationMultiplier: 2 }),
+    moderator: role({ label: 'MOD', backgroundColor: '#0e1f16', borderColor: '#3fcf8e', durationMultiplier: 1.5 }),
+    vip: role({ label: 'VIP', backgroundColor: '#24102e', borderColor: '#c084fc', durationMultiplier: 1.5 }),
+    subscriber: role({ enabled: false, label: 'SUB', backgroundColor: '#1a1030', borderColor: '#7c3aed' }),
+    firstMessage: role({ label: 'NEU', backgroundColor: '#2a1220', borderColor: '#ff4d6d', glow: true }),
+  },
+  giveaway: {
+    url: '',
+    showOnOverlay: true,
+    size: 'line', // 'line' | 'small' | 'large'
+    bounds: null, // { x, y, width, height } of the separate count window
   },
   emotes: {
     sevenTv: true,
@@ -152,6 +158,7 @@ const ENUMS = {
   'timing.animation': ['slide', 'pop', 'fade', 'none'],
   'appearance.textShadow': ['none', 'soft', 'outline'],
   'appearance.nameColorMode': ['twitch', 'custom'],
+  'giveaway.size': ['line', 'small', 'large'],
 };
 
 export function normalizeSettings(raw) {
